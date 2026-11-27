@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Legal and support website of the On & Off iPhone app",
+  "description": "Legal and support website of the On & Off app for iPhone and Android",
   "engines": {
     "node": ">=22"
   },

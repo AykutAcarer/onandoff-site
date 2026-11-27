@@ -359,12 +359,12 @@ const META = {
     en: {
       title: 'On & Off',
       description:
-        'Rotation calendar for iPhone. Set your rotation once and see every work day and day off for years ahead.',
+        'Rotation calendar for iPhone and Android. Set your rotation once and see every work day and day off for years ahead.',
     },
     tr: {
       title: 'On & Off',
       description:
-        'iPhone için vardiya takvimi. Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
+        'iPhone ve Android için vardiya takvimi. Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
     },
   },
   privacy: {

@@ -1,6 +1,6 @@
 # On & Off — website
 
-Landing page, privacy policy, terms of use, support and legal notice for the On & Off iPhone app.
+Landing page, privacy policy, terms of use, support and legal notice for the On & Off app for iPhone and Android.
 
 ## Live pages
 

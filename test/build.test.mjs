@@ -694,7 +694,7 @@ const mainOf = (html) => html.slice(html.indexOf('<main>'), html.indexOf('</main
 const HOME = {
   en: {
     path: 'index.html',
-    tagline: 'Rotation calendar for iPhone',
+    tagline: 'Rotation calendar for iPhone and Android',
     lead: 'Set your rotation once and see every work day and day off for years ahead.',
     availability: 'Coming soon to the App Store',
     iconAlt: 'On & Off app icon',
@@ -709,11 +709,11 @@ const HOME = {
       ],
       [
         'On & Off Pro',
-        'One-time purchase: Home Screen widget and up to 4 calendars. Family Sharing included.',
+        'One-time purchase: home screen widget and up to 4 calendars. Family Sharing included on the App Store.',
       ],
     ],
     shots: ["Month view with today's shift", 'Ready-made rotations', 'Day details with a note'],
-    privacy: ['Private by design', 'No account, no ads, no tracking. Your data stays on your iPhone.'],
+    privacy: ['Private by design', 'No account, no ads, no tracking. Your data stays on your phone.'],
     privacyLink: ['Privacy Policy', 'privacy/'],
     badgeAlt: 'Download on the App Store',
     playBadgeAlt: 'Get it on Google Play',
@@ -722,7 +722,7 @@ const HOME = {
   },
   tr: {
     path: 'tr/index.html',
-    tagline: 'iPhone için vardiya takvimi',
+    tagline: 'iPhone ve Android için vardiya takvimi',
     lead: 'Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
     availability: "Yakında App Store'da",
     iconAlt: 'On & Off uygulama ikonu',
@@ -734,13 +734,13 @@ const HOME = {
       ],
       [
         'On & Off Pro',
-        "Tek seferlik satın alma: ana ekran widget'ı ve 4 takvime kadar. Aile Paylaşımı dahil.",
+        "Tek seferlik satın alma: ana ekran widget'ı ve 4 takvime kadar. App Store'da Aile Paylaşımı dahil.",
       ],
     ],
     shots: ['Bugünkü vardiyayla ay görünümü', 'Hazır düzenler', 'Notlu gün detayı'],
     privacy: [
       'Gizlilik önce gelir',
-      "Hesap yok, reklam yok, takip yok. Verilerin iPhone'unda kalır.",
+      'Hesap yok, reklam yok, takip yok. Verilerin telefonunda kalır.',
     ],
     privacyLink: ['Gizlilik Politikası', 'tr/privacy/'],
     badgeAlt: "App Store'dan indirin",
