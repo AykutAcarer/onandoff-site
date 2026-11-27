@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 
 import {
   LEAD,
@@ -12,9 +13,12 @@ import {
   escapeHtml,
   fill,
   isAppStoreUrl,
+  isPlayStoreUrl,
   loadConfig,
   loadIdentity,
   main,
+  playBadgeSize,
+  pngVisibleRows,
   readImages,
   renderSite,
   validateConfig,
@@ -57,6 +61,8 @@ const IMAGES = [
   'img/app-icon.png',
   'img/badges/app-store-en.svg',
   'img/badges/app-store-tr.svg',
+  'img/badges/google-play-en.png',
+  'img/badges/google-play-tr.png',
   'img/en/shot-1.png',
   'img/en/shot-2.png',
   'img/en/shot-3.png',
@@ -627,6 +633,10 @@ describe('styles', () => {
     assert.match(css, /\.app-icon \{[^}]*border-radius: 22\.5%;/);
     assert.match(css, /\.store-badge \{[^}]*padding: 0\.75rem;/);
   });
+
+  it('puts the store badges side by side, centred, wrapping on narrow screens', () => {
+    assert.match(css, /\.store \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*justify-content: center;[^}]*align-items: center;/);
+  });
 });
 
 describe('the repository', () => {
@@ -706,6 +716,8 @@ const HOME = {
     privacy: ['Private by design', 'No account, no ads, no tracking. Your data stays on your iPhone.'],
     privacyLink: ['Privacy Policy', 'privacy/'],
     badgeAlt: 'Download on the App Store',
+    playBadgeAlt: 'Get it on Google Play',
+    playBadgeSize: ['186', '72'],
     locale: 'en_US',
   },
   tr: {
@@ -732,6 +744,8 @@ const HOME = {
     ],
     privacyLink: ['Gizlilik Politikası', 'tr/privacy/'],
     badgeAlt: "App Store'dan indirin",
+    playBadgeAlt: "Google Play'den indirin",
+    playBadgeSize: ['163', '63'],
     locale: 'tr_TR',
   },
 };
@@ -741,10 +755,13 @@ const APP_STORE_URL = 'https://apps.apple.com/app/on-off/id1234567890';
 const BADGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="119.66407" height="40" viewBox="0 0 119.66407 40"><rect width="119.66407" height="40"/></svg>';
 const CONFIG = JSON.parse(readFileSync(join(ROOT, 'site.config.json'), 'utf8'));
-// The live link of the committed config.
+// The live links of the committed config.
 const LIVE_URL = 'https://apps.apple.com/app/id6829474719';
-const prelaunch = { ...CONFIG, appStoreUrl: null };
-const launched = { ...CONFIG, appStoreUrl: APP_STORE_URL };
+const LIVE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff';
+// Before either launch: no store link at all.
+const prelaunch = { ...CONFIG, appStoreUrl: null, playStoreUrl: null };
+// The App Store alone, for the tests of its badge.
+const launched = { ...CONFIG, appStoreUrl: APP_STORE_URL, playStoreUrl: null };
 // The site before launch: the committed config without the link.
 const prelaunchSite = renderSite(VALID, { config: prelaunch });
 // The source images with the given badges only, as test files.
@@ -773,16 +790,17 @@ describe('the home pages', () => {
       assert.deepEqual(elements(hero, 'p'), [text.tagline, text.lead, text.availability]);
       assert.ok(hero.includes('<p class="availability">'));
       assert.ok(!before.includes('apps.apple.com'));
+      assert.ok(!before.includes('play.google.com'));
       assert.ok(!before.includes('img/badges/'));
     });
 
-    it(`${lang}: as committed, the hero has the name, tagline, lead and the linked official badge`, () => {
+    it(`${lang}: as committed, the hero has the name, tagline, lead and both linked official badges`, () => {
       assert.deepEqual(elements(main, 'h1'), ['On & Off']);
       const hero = main.slice(0, main.indexOf('</section>'));
       assert.deepEqual(elements(hero, 'p'), [text.tagline, text.lead, '']);
       assert.ok(!hero.includes('class="availability"'));
       const link = hero.match(
-        /<p class="store"><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><\/p>/,
+        /<p class="store"><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><\/p>/,
       );
       assert.ok(link, lang);
       assert.equal(link[1], LIVE_URL);
@@ -793,6 +811,17 @@ describe('the home pages', () => {
       assert.equal(target, `img/badges/app-store-${lang}.svg`);
       const svg = readFileSync(join(ROOT, 'src', target), 'utf8');
       assert.equal(badge.width, String(badgeWidth(svg)));
+
+      assert.equal(decode(link[3]), LIVE_PLAY_URL);
+      const play = attributes(link[4]);
+      assert.equal(play.alt, text.playBadgeAlt);
+      assert.deepEqual([play.width, play.height], text.playBadgeSize);
+      const playTarget = posix.normalize(posix.join(posix.dirname(text.path), play.src));
+      assert.equal(playTarget, `img/badges/google-play-${lang}.png`);
+      // The visible Google Play badge is as high as the App Store badge, or up to a pixel higher.
+      const area = pngVisibleRows(readFileSync(join(ROOT, 'src', playTarget)));
+      const visible = (Number(play.height) * (area.bottom - area.top)) / area.height;
+      assert.ok(visible >= Number(badge.height) && visible < Number(badge.height) + 1, String(visible));
     });
 
     it(`${lang}: the icon is 120 by 120, with its alt text`, () => {
@@ -958,6 +987,8 @@ describe('the App Store badge', () => {
         JSON.stringify({
           appStoreUrl: APP_STORE_URL,
           badges: { en: 'img/badges/none-en.svg', tr: 'img/badges/none-tr.svg' },
+          playStoreUrl: null,
+          playBadges: CONFIG.playBadges,
         }),
       );
       const { lines, options } = silent();
@@ -977,18 +1008,63 @@ describe('the App Store badge', () => {
 });
 
 describe('site.config.json', () => {
-  it('as committed: the live App Store link, and the two badge paths', () => {
+  it('as committed: the live App Store and Google Play links, and the badge paths', () => {
     assert.deepEqual(CONFIG, {
       appStoreUrl: LIVE_URL,
       badges: { en: 'img/badges/app-store-en.svg', tr: 'img/badges/app-store-tr.svg' },
+      playStoreUrl: LIVE_PLAY_URL,
+      playBadges: { en: 'img/badges/google-play-en.png', tr: 'img/badges/google-play-tr.png' },
     });
     assert.deepEqual(loadConfig(join(ROOT, 'site.config.json')), { config: CONFIG });
   });
 
-  it('accepts both states: no link yet (null) and a live link', () => {
+  it('accepts both states of each link: none yet (null) and a live link', () => {
     assert.deepEqual(validateConfig(prelaunch), []);
     assert.deepEqual(validateConfig({ ...CONFIG, appStoreUrl: LIVE_URL }), []);
+    assert.deepEqual(validateConfig({ ...CONFIG, playStoreUrl: null }), []);
+    assert.deepEqual(validateConfig({ ...CONFIG, appStoreUrl: null }), []);
   });
+
+  for (const url of [
+    LIVE_PLAY_URL,
+    'https://play.google.com/store/apps/details?id=com.example.app&hl=tr',
+    'https://play.google.com/store/apps/details?hl=en&id=com.example.app',
+  ]) {
+    it(`accepts the Google Play link ${url}`, () => {
+      assert.ok(isPlayStoreUrl(url));
+      assert.deepEqual(validateConfig({ ...CONFIG, playStoreUrl: url }), []);
+    });
+  }
+
+  for (const url of [
+    '',
+    'http://play.google.com/store/apps/details?id=com.example.app',
+    'https://play.google.com/store/apps/details?',
+    'https://play.google.com/store/apps/details?id=',
+    'https://play.google.com/store/apps/details?id=noDot',
+    'https://play.google.com/store/apps/details?id=com.example.app&id=com.other.app',
+    'https://play.google.com/store/apps/details?id=com.example.app&referrer=x',
+    'https://play.google.com/store/apps/details?id=com.example.app#top',
+    'https://play.google.com/store/apps/details/x?id=com.example.app',
+    'https://play.google.com/store/apps/dev?id=123',
+    'https://play.google.com.evil.example/store/apps/details?id=com.example.app',
+    'https://user@play.google.com/store/apps/details?id=com.example.app',
+    'https://play.google.com:8443/store/apps/details?id=com.example.app',
+    'https://play.google.com/store/apps/details?id=com.example.app" onclick="x',
+    "https://play.google.com/store/apps/details?id=com.example.app'><script>",
+    'https://play.google.com/store/apps/details?id=com.example%2Eapp%3Cx',
+    'javascript:alert(1)',
+    LIVE_URL,
+    42,
+    {},
+  ]) {
+    it(`refuses the Google Play link ${JSON.stringify(url)}`, () => {
+      assert.equal(isPlayStoreUrl(url), false);
+      const problems = validateConfig({ ...CONFIG, playStoreUrl: url });
+      assert.ok(problems.some((problem) => problem.includes('playStoreUrl')));
+      assert.throws(() => renderSite(VALID, { config: { ...CONFIG, playStoreUrl: url } }), /playStoreUrl/);
+    });
+  }
 
   for (const url of [
     APP_STORE_URL,
@@ -1035,6 +1111,13 @@ describe('site.config.json', () => {
     assert.ok(has({ ...CONFIG, badges: { en: CONFIG.badges.en } }, 'badges.tr'));
     assert.ok(has({ ...CONFIG, badges: null }, 'badges'));
     assert.ok(has({ ...CONFIG, appstoreUrl: APP_STORE_URL }, 'appstoreUrl'));
+    const { playStoreUrl, ...noPlayUrl } = CONFIG;
+    assert.ok(has(noPlayUrl, 'playStoreUrl'));
+    const { playBadges, ...noPlayBadges } = CONFIG;
+    assert.ok(has(noPlayBadges, 'playBadges'));
+    assert.ok(has({ ...CONFIG, playBadges: { en: 'img/badges/google-play-en.svg', tr: CONFIG.playBadges.tr } }, 'playBadges.en'));
+    assert.ok(has({ ...CONFIG, playBadges: { en: CONFIG.playBadges.en, tr: '../google-play-tr.png' } }, 'playBadges.tr'));
+    assert.ok(has({ ...CONFIG, playBadges: [] }, 'playBadges'));
     assert.deepEqual(validateConfig([]), ['site.config.json must be a JSON object.']);
   });
 
@@ -1164,7 +1247,9 @@ describe('external addresses', () => {
   const externalUrls = (html) =>
     [...html.matchAll(/(?:https?:)?\/\/[^\s"'<>)]+/g)].map(([url]) => url);
 
-  const check = (files, allowAppStore) => {
+  const STORE_HOSTS = ['apps.apple.com', 'play.google.com'];
+
+  const check = (files, allowStores) => {
     let count = 0;
     for (const [path, html] of files) {
       if (!path.endsWith('.html')) continue;
@@ -1179,8 +1264,8 @@ describe('external addresses', () => {
         assert.equal(protocol, 'https:', `${path}: ${url}`);
         // Only as a link to follow.
         assert.ok(html.includes(`href="${url}"`), `${path}: ${url}`);
-        if (hostname === 'apps.apple.com') {
-          assert.ok(allowAppStore && isHome, `${path}: ${url}`);
+        if (STORE_HOSTS.includes(hostname)) {
+          assert.ok(allowStores && isHome, `${path}: ${url}`);
           continue;
         }
         assert.ok(!isHome, `${path}: ${url}`);
@@ -1194,10 +1279,11 @@ describe('external addresses', () => {
     assert.ok(check(prelaunchSite, false) > 0);
   });
 
-  it('as committed, the live App Store link on the home pages only', () => {
+  it('as committed, the live App Store and Google Play links on the home pages only', () => {
     assert.ok(check(site, true) > 0);
     for (const path of ['index.html', 'tr/index.html']) {
       assert.ok(site.get(path).includes(`href="${LIVE_URL}"`), path);
+      assert.ok(site.get(path).includes(`href="${LIVE_PLAY_URL}"`), path);
     }
   });
 
@@ -1403,9 +1489,222 @@ describe('Android on the legal and support pages', () => {
     });
   }
 
-  it('the home pages have no Google Play link yet', () => {
+  it('the home pages name Google only in the Play badge and its link', () => {
     for (const path of ['index.html', 'tr/index.html']) {
-      assert.ok(!/google/i.test(site.get(path)), path);
+      const html = site.get(path).replace(/<a class="store-badge" href="https:\/\/play\.google\.com[^>]*><img [^>]+><\/a>/, '');
+      assert.ok(!/google/i.test(html), path);
     }
+  });
+});
+
+// A PNG made for the tests: width × height, colour type, bit depth, the rows already filtered.
+const chunk = (type, body) => {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(body.length, 0);
+  head.write(type, 4, 'latin1');
+  // The reader does not check the CRC, so it stays zero.
+  return Buffer.concat([head, body, Buffer.alloc(4)]);
+};
+const makePng = ({ width, height, color, depth = 8, rows, extra = [], interlace = 0 }) => {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = depth;
+  header[9] = color;
+  header[12] = interlace;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    ...extra,
+    chunk('IDAT', deflateSync(Buffer.concat(rows.map((row) => Buffer.from(row))))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+};
+// RGBA rows of a 2 px wide image: the alpha of each row, unfiltered.
+const rgbaRows = (alphas) => alphas.map((alpha) => [0, 9, 9, 9, alpha, 9, 9, 9, 0]);
+
+describe('the Google Play badge', () => {
+  const playOnly = { ...CONFIG, appStoreUrl: null };
+  const withoutPlay = (...langs) => {
+    const all = readImages();
+    for (const lang of LANGS) if (!langs.includes(lang)) all.delete(CONFIG.playBadges[lang]);
+    return all;
+  };
+
+  it('without a Google Play link: no Google Play badge, and no warning', () => {
+    const { warnings, warn } = collect();
+    const html = renderSite(VALID, { config: { ...CONFIG, playStoreUrl: null }, warn });
+    for (const path of ['index.html', 'tr/index.html']) {
+      assert.ok(!html.get(path).includes('play.google.com'), path);
+      assert.ok(!html.get(path).includes('google-play-'), path);
+      assert.equal(html.get(path).match(/class="store-badge"/g).length, 1, path);
+    }
+    assert.deepEqual(warnings, []);
+  });
+
+  it('as committed: the App Store badge first, then the Google Play badge, in one row', () => {
+    for (const path of ['index.html', 'tr/index.html']) {
+      const store = site.get(path).match(/<p class="store">([\s\S]*?)<\/p>/)[1];
+      const hrefs = [...store.matchAll(/href="([^"]+)"/g)].map(([, href]) => decode(href));
+      assert.deepEqual(hrefs, [LIVE_URL, LIVE_PLAY_URL], path);
+    }
+  });
+
+  it('with only the Google Play link: the App Store availability line, then the Google Play badge', () => {
+    const { warnings, warn } = collect();
+    const html = renderSite(VALID, { config: playOnly, warn });
+    for (const [lang, text] of Object.entries(HOME)) {
+      const hero = mainOf(html.get(text.path)).split('</section>')[0];
+      assert.ok(
+        hero.includes(
+          `<p class="availability">${escapeHtml(text.availability)}</p><p class="store"><a class="store-badge" href="${escapeHtml(LIVE_PLAY_URL)}">`,
+        ),
+        lang,
+      );
+      assert.equal(hero.match(/class="store-badge"/g).length, 1, lang);
+    }
+    assert.deepEqual(warnings, []);
+  });
+
+  it('a missing badge file: that language leaves the badge out, with a warning', () => {
+    const { warnings, warn } = collect();
+    const html = renderSite(VALID, { config: CONFIG, images: withoutPlay('en'), warn });
+    assert.ok(html.get('index.html').includes('google-play-en.png'));
+    assert.ok(!html.get('tr/index.html').includes('play.google.com'));
+    assert.ok(html.get('tr/index.html').includes('app-store-tr.svg'));
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /No Google Play badge at src\/img\/badges\/google-play-tr\.png/);
+  });
+
+  it('a file the build cannot measure: the badge is left out, with a warning', () => {
+    const { warnings, warn } = collect();
+    const all = readImages();
+    all.set(CONFIG.playBadges.en, Buffer.from('not a png'));
+    const html = renderSite(VALID, { config: CONFIG, images: all, warn });
+    assert.ok(!html.get('index.html').includes('play.google.com'));
+    assert.ok(html.get('tr/index.html').includes('play.google.com'));
+    assert.match(warnings.join(' '), /google-play-en\.png is no PNG the build can measure/);
+  });
+
+  it('main prints the warnings and still builds', () => {
+    withTempRoot((root) => {
+      writeFileSync(join(root, 'identity.json'), JSON.stringify(VALID));
+      const configPath = join(root, 'site.config.json');
+      writeFileSync(
+        configPath,
+        JSON.stringify({
+          ...CONFIG,
+          playBadges: { en: 'img/badges/none-en.png', tr: 'img/badges/none-tr.png' },
+        }),
+      );
+      const { lines, options } = silent();
+      assert.equal(main([], { root, configPath, ...options }), 0);
+      assert.equal(lines.filter((line) => line.startsWith('Warning: No Google Play badge')).length, 2);
+      assert.ok(!readFileSync(join(root, 'docs', 'index.html'), 'utf8').includes('play.google.com'));
+    });
+  });
+
+  it("the committed files are Google's 646 × 250 badges, copied unmodified", () => {
+    for (const lang of LANGS) {
+      const path = CONFIG.playBadges[lang];
+      const source = readFileSync(join(ROOT, 'src', path));
+      assert.deepEqual([source.readUInt32BE(16), source.readUInt32BE(20)], [646, 250], path);
+      assert.ok(site.get(path).equals(source), path);
+    }
+  });
+
+  it("the committed files: Google's clear space is transparent rows, measured per language", () => {
+    const area = (lang) => pngVisibleRows(readFileSync(join(ROOT, 'src', CONFIG.playBadges[lang])));
+    assert.deepEqual(area('en'), { width: 646, height: 250, top: 41, bottom: 209 });
+    assert.deepEqual(area('tr'), { width: 646, height: 250, top: 29, bottom: 221 });
+  });
+
+  it("keeps the file's proportions, stays above Google's 28 px minimum and rounds up to at least 48 visible", () => {
+    for (const lang of LANGS) {
+      const png = readFileSync(join(ROOT, 'src', CONFIG.playBadges[lang]));
+      const { width, height } = playBadgeSize(png);
+      assert.ok(Math.abs(width / height - 646 / 250) < 0.02, lang);
+      assert.ok(height >= 28, lang);
+    }
+    // 60 of 100 rows visible: 48 × 100 / 60 = 80 exactly.
+    const exact = makePng({ width: 2, height: 100, color: 6, rows: rgbaRows([...Array(20).fill(0), ...Array(60).fill(255), ...Array(20).fill(0)]) });
+    assert.deepEqual(playBadgeSize(exact), { width: 2, height: 80 });
+    // 7 of 10 rows: 68.57 rounds up to 69.
+    const roundsUp = makePng({ width: 2, height: 10, color: 6, rows: rgbaRows([0, 1, 1, 1, 1, 1, 1, 1, 0, 0]) });
+    assert.equal(playBadgeSize(roundsUp).height, 69);
+    assert.equal(playBadgeSize(Buffer.from('nope')), null);
+  });
+});
+
+describe('pngVisibleRows', () => {
+  it('RGBA: the first and last row with a pixel that is not fully transparent', () => {
+    const png = makePng({ width: 2, height: 5, color: 6, rows: rgbaRows([0, 0, 1, 200, 0]) });
+    assert.deepEqual(pngVisibleRows(png), { width: 2, height: 5, top: 2, bottom: 4 });
+  });
+
+  it('undoes the five row filters', () => {
+    // Every row stores alpha 0 in pixel 1 and 255 in pixel 2 through a different filter, except
+    // row 0 which is all transparent: a wrong filter leaves a visible pixel or loses one.
+    const rows = [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0], // none
+      [1, 0, 0, 0, 0, 0, 0, 0, 255], // sub: pixel 2 = pixel 1 + 255
+      [2, 0, 0, 0, 0, 0, 0, 0, 0], // up: same as the row above
+      [3, 0, 0, 0, 0, 0, 0, 0, 128], // average: 128 + floor((0 + 255) / 2) = 255
+      [4, 0, 0, 0, 0, 0, 0, 0, 0], // paeth: 255 from above
+    ];
+    assert.deepEqual(pngVisibleRows(makePng({ width: 2, height: 5, color: 6, rows })), {
+      width: 2,
+      height: 5,
+      top: 1,
+      bottom: 5,
+    });
+    const transparentAfterFilters = [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [3, 0, 0, 0, 0, 0, 0, 0, 0],
+      [4, 0, 0, 0, 0, 0, 0, 0, 0],
+    ];
+    assert.equal(pngVisibleRows(makePng({ width: 2, height: 3, color: 6, rows: transparentAfterFilters })), null);
+  });
+
+  it('palette: the alpha of each index from tRNS, opaque past its end, at 1 and 8 bits', () => {
+    const tRNS = chunk('tRNS', Buffer.from([0]));
+    const PLTE = chunk('PLTE', Buffer.alloc(6));
+    // 8 bits: index 0 is transparent, index 1 has no tRNS entry, so it is opaque.
+    const eight = makePng({ width: 2, height: 4, color: 3, extra: [PLTE, tRNS], rows: [[0, 0, 0], [0, 0, 1], [0, 1, 0], [0, 0, 0]] });
+    assert.deepEqual(pngVisibleRows(eight), { width: 2, height: 4, top: 1, bottom: 3 });
+    // 1 bit: 9 pixels in two bytes; only the 9th pixel of row 1 is index 1.
+    const one = makePng({ width: 9, height: 3, color: 3, depth: 1, extra: [PLTE, tRNS], rows: [[0, 0, 0], [0, 0, 0x80], [0, 0, 0]] });
+    assert.deepEqual(pngVisibleRows(one), { width: 9, height: 3, top: 1, bottom: 2 });
+  });
+
+  it('grey with alpha, and opaque grey or RGB without tRNS', () => {
+    const greyAlpha = makePng({ width: 1, height: 3, color: 4, rows: [[0, 9, 0], [0, 9, 0], [0, 9, 7]] });
+    assert.deepEqual(pngVisibleRows(greyAlpha), { width: 1, height: 3, top: 2, bottom: 3 });
+    const rgb = makePng({ width: 1, height: 2, color: 2, rows: [[0, 1, 2, 3], [0, 1, 2, 3]] });
+    assert.deepEqual(pngVisibleRows(rgb), { width: 1, height: 2, top: 0, bottom: 2 });
+  });
+
+  it('null for what it does not read', () => {
+    const rows = rgbaRows([255]);
+    for (const png of [
+      Buffer.from('not a png'),
+      'a string',
+      makePng({ width: 2, height: 1, color: 6, rows, interlace: 1 }),
+      makePng({ width: 2, height: 1, color: 6, depth: 16, rows }),
+      makePng({ width: 2, height: 1, color: 5, rows }),
+      makePng({ width: 1, height: 1, color: 2, rows: [[0, 1, 2, 3]], extra: [chunk('tRNS', Buffer.alloc(6))] }),
+      makePng({ width: 2, height: 1, color: 6, rows: [[5, 0, 0, 0, 255, 0, 0, 0, 255]] }),
+      makePng({ width: 2, height: 2, color: 6, rows }),
+      makePng({ width: 0, height: 1, color: 6, rows: [[0]] }),
+      Buffer.concat([makePng({ width: 2, height: 1, color: 6, rows }).subarray(0, 8), chunk('IEND', Buffer.alloc(0))]),
+    ]) {
+      assert.equal(pngVisibleRows(png), null);
+    }
+    const truncated = makePng({ width: 2, height: 1, color: 6, rows });
+    assert.equal(pngVisibleRows(truncated.subarray(0, 40)), null);
+    const brokenData = makePng({ width: 2, height: 1, color: 6, rows });
+    const idat = brokenData.indexOf('IDAT');
+    brokenData.fill(0xff, idat + 4, idat + 8);
+    assert.equal(pngVisibleRows(brokenData), null);
   });
 });

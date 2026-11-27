@@ -2,11 +2,12 @@
 // Renders the site from src/ and identity.json into docs/, with no dependencies.
 //   node build.mjs             validates identity.json and writes docs/
 //   node build.mjs --preview   uses identity.example.json and writes preview/ (git-ignored)
-// site.config.json holds the App Store link: until it is set, the home pages show a text line
-// instead of the badge.
+// site.config.json holds the App Store and Google Play links: until the App Store link is set, the
+// home pages show a text line instead of its badge; without the Google Play link, its badge is hidden.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, 'src');
@@ -29,7 +30,10 @@ export const SITE_URL = 'https://aykutacarer.github.io/onandoff-site/';
 const LANGS = ['en', 'tr'];
 const BADGE_HEIGHT = 48;
 const BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.svg$/;
-const CONFIG_KEYS = ['appStoreUrl', 'badges'];
+const PLAY_BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.png$/;
+const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
+const PLAY_QUERY_KEYS = ['id', 'hl'];
+const CONFIG_KEYS = ['appStoreUrl', 'badges', 'playStoreUrl', 'playBadges'];
 
 /** Everything wrong with the identity, as messages. The values themselves are never repeated. */
 export function validateIdentity(identity, example) {
@@ -102,6 +106,42 @@ export function isAppStoreUrl(value) {
   );
 }
 
+/** True for an https://play.google.com/store/apps/details?id=… link, with only id and hl. */
+export function isPlayStoreUrl(value) {
+  if (typeof value !== 'string' || !value.startsWith('https://play.google.com/store/apps/details?')) {
+    return false;
+  }
+  if (/[\s"'<>\\`]/.test(value)) return false;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  const keys = [...url.searchParams.keys()];
+  return (
+    url.protocol === 'https:' &&
+    url.hostname === 'play.google.com' &&
+    url.port === '' &&
+    url.username === '' &&
+    url.password === '' &&
+    url.pathname === '/store/apps/details' &&
+    url.hash === '' &&
+    keys.every((key) => PLAY_QUERY_KEYS.includes(key)) &&
+    new Set(keys).size === keys.length &&
+    PLAY_PACKAGE.test(url.searchParams.get('id') ?? '')
+  );
+}
+
+function badgePathProblems(badges, key, pattern, example) {
+  if (typeof badges !== 'object' || badges === null || Array.isArray(badges)) {
+    return [`"${key}" must be an object with "en" and "tr".`];
+  }
+  return LANGS.filter((lang) => typeof badges[lang] !== 'string' || !pattern.test(badges[lang])).map(
+    (lang) => `"${key}.${lang}" must be a path like img/badges/${example(lang)}.`,
+  );
+}
+
 /** Everything wrong with site.config.json, as messages. */
 export function validateConfig(config) {
   if (typeof config !== 'object' || config === null || Array.isArray(config)) {
@@ -111,19 +151,19 @@ export function validateConfig(config) {
   for (const key of Object.keys(config)) {
     if (!CONFIG_KEYS.includes(key)) problems.push(`"${key}" is not a known setting.`);
   }
-  const { appStoreUrl, badges } = config;
+  const { appStoreUrl, badges, playStoreUrl, playBadges } = config;
   if (appStoreUrl !== null && !isAppStoreUrl(appStoreUrl)) {
     problems.push('"appStoreUrl" must be null or an https://apps.apple.com/… link.');
   }
-  if (typeof badges !== 'object' || badges === null || Array.isArray(badges)) {
-    problems.push('"badges" must be an object with "en" and "tr".');
-  } else {
-    for (const lang of LANGS) {
-      if (typeof badges[lang] !== 'string' || !BADGE_PATH.test(badges[lang])) {
-        problems.push(`"badges.${lang}" must be a path like img/badges/app-store-${lang}.svg.`);
-      }
-    }
+  problems.push(...badgePathProblems(badges, 'badges', BADGE_PATH, (lang) => `app-store-${lang}.svg`));
+  if (playStoreUrl !== null && !isPlayStoreUrl(playStoreUrl)) {
+    problems.push(
+      '"playStoreUrl" must be null or an https://play.google.com/store/apps/details?id=… link.',
+    );
   }
+  problems.push(
+    ...badgePathProblems(playBadges, 'playBadges', PLAY_BADGE_PATH, (lang) => `google-play-${lang}.png`),
+  );
   return problems;
 }
 
@@ -169,6 +209,114 @@ export function badgeWidth(svg) {
     [width, height] = [Number(viewBox?.[1]), Number(viewBox?.[2])];
   }
   return width > 0 && height > 0 ? Math.round((BADGE_HEIGHT * width) / height) : null;
+}
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// Samples per pixel of the colour types this reader knows: grey, RGB, palette, grey + alpha, RGBA.
+const PNG_CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+const paeth = (left, up, upLeft) => {
+  const estimate = left + up - upLeft;
+  const [toLeft, toUp, toUpLeft] = [left, up, upLeft].map((value) => Math.abs(estimate - value));
+  if (toLeft <= toUp && toLeft <= toUpLeft) return left;
+  return toUp <= toUpLeft ? up : upLeft;
+};
+
+/**
+ * The size of a PNG and the rows its visible pixels span (bottom exclusive), or null for a file
+ * this reader does not handle or one without a visible pixel. Google's badge files carry clear
+ * space as transparent pixels, which the badge height on the page must leave out.
+ */
+export function pngVisibleRows(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 8 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    return null;
+  }
+  let header;
+  let transparency;
+  const data = [];
+  for (let offset = 8; offset + 12 <= bytes.length; ) {
+    const length = bytes.readUInt32BE(offset);
+    const type = bytes.toString('latin1', offset + 4, offset + 8);
+    const body = bytes.subarray(offset + 8, offset + 8 + length);
+    if (body.length !== length) return null;
+    if (type === 'IHDR' && length === 13) {
+      header = {
+        width: body.readUInt32BE(0),
+        height: body.readUInt32BE(4),
+        depth: body[8],
+        color: body[9],
+        interlace: body[12],
+      };
+    } else if (type === 'tRNS') transparency = body;
+    else if (type === 'IDAT') data.push(body);
+    else if (type === 'IEND') break;
+    offset += 12 + length;
+  }
+  if (header === undefined || data.length === 0) return null;
+  const { width, height, depth, color, interlace } = header;
+  const channels = PNG_CHANNELS[color];
+  const depthOk = color === 3 ? [1, 2, 4, 8].includes(depth) : depth === 8;
+  if (channels === undefined || !depthOk || interlace !== 0 || width === 0 || height === 0) return null;
+  // Grey or RGB with a transparent colour: the badges do not use it, so it is not read.
+  if ((color === 0 || color === 2) && transparency !== undefined) return null;
+
+  let raw;
+  try {
+    raw = inflateSync(Buffer.concat(data));
+  } catch {
+    return null;
+  }
+  const stride = Math.ceil((width * channels * depth) / 8);
+  const step = Math.max(1, (channels * depth) / 8);
+  if (raw.length < height * (stride + 1)) return null;
+
+  const alphaAt = (row, x) => {
+    if (color === 6) return row[x * 4 + 3];
+    if (color === 4) return row[x * 2 + 1];
+    if (color !== 3) return 255;
+    const bit = x * depth;
+    const index = (row[bit >> 3] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+    return transparency !== undefined && index < transparency.length ? transparency[index] : 255;
+  };
+
+  let previous = Buffer.alloc(stride);
+  let top = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y += 1) {
+    const start = y * (stride + 1);
+    const filter = raw[start];
+    const row = Buffer.from(raw.subarray(start + 1, start + 1 + stride));
+    for (let i = 0; i < stride; i += 1) {
+      const left = i >= step ? row[i - step] : 0;
+      const up = previous[i];
+      const upLeft = i >= step ? previous[i - step] : 0;
+      if (filter === 1) row[i] = (row[i] + left) & 0xff;
+      else if (filter === 2) row[i] = (row[i] + up) & 0xff;
+      else if (filter === 3) row[i] = (row[i] + ((left + up) >> 1)) & 0xff;
+      else if (filter === 4) row[i] = (row[i] + paeth(left, up, upLeft)) & 0xff;
+      else if (filter !== 0) return null;
+    }
+    for (let x = 0; x < width; x += 1) {
+      if (alphaAt(row, x) > 0) {
+        if (top === -1) top = y;
+        bottom = y + 1;
+        break;
+      }
+    }
+    previous = row;
+  }
+  return top === -1 ? null : { width, height, top, bottom };
+}
+
+/**
+ * The size at which the visible part of a Google Play badge PNG is at least the App Store badge
+ * height. Google wants its badge the same size as other store badges or larger, so this rounds up.
+ */
+export function playBadgeSize(png) {
+  const area = pngVisibleRows(png);
+  if (area === null) return null;
+  const height = Math.ceil((BADGE_HEIGHT * area.height) / (area.bottom - area.top));
+  return { width: Math.round((area.width * height) / area.height), height };
 }
 
 export function escapeHtml(value) {
@@ -258,8 +406,16 @@ export const LEAD = {
 };
 
 const STORE = {
-  en: { availability: 'Coming soon to the App Store', badgeAlt: 'Download on the App Store' },
-  tr: { availability: "Yakında App Store'da", badgeAlt: "App Store'dan indirin" },
+  en: {
+    availability: 'Coming soon to the App Store',
+    badgeAlt: 'Download on the App Store',
+    playBadgeAlt: 'Get it on Google Play',
+  },
+  tr: {
+    availability: "Yakında App Store'da",
+    badgeAlt: "App Store'dan indirin",
+    playBadgeAlt: "Google Play'den indirin",
+  },
 };
 
 const OG_LOCALE = { en: 'en_US', tr: 'tr_TR' };
@@ -282,29 +438,57 @@ function languageSwitch(root, current, enRoute, trRoute) {
   return `${entry('en', 'English', enRoute)} / ${entry('tr', 'Türkçe', trRoute)}`;
 }
 
+const badgeLink = (href, src, width, height, alt) =>
+  `<a class="store-badge" href="${escapeHtml(href)}">` +
+  `<img src="${src}" width="${width}" height="${height}" alt="${escapeHtml(alt)}"></a>`;
+
+/** The App Store badge, linked, or null while the link or a usable badge file is missing. */
+function appStoreBadge(lang, root, config, images, warn) {
+  if (config.appStoreUrl === null) return null;
+  const path = config.badges[lang];
+  const svg = images.get(path);
+  if (svg === undefined) {
+    warn(`No App Store badge at src/${path}: the ${lang} home page shows the availability line.`);
+    return null;
+  }
+  const width = badgeWidth(svg.toString('utf8'));
+  if (width === null) {
+    warn(`src/${path} has no size: the ${lang} home page shows the availability line.`);
+    return null;
+  }
+  return badgeLink(config.appStoreUrl, `${root}${path}`, width, BADGE_HEIGHT, STORE[lang].badgeAlt);
+}
+
+/** The Google Play badge, linked, or null while the link or a usable badge file is missing. */
+function playStoreBadge(lang, root, config, images, warn) {
+  if (config.playStoreUrl === null) return null;
+  const path = config.playBadges[lang];
+  const png = images.get(path);
+  if (png === undefined) {
+    warn(`No Google Play badge at src/${path}: the ${lang} home page leaves it out.`);
+    return null;
+  }
+  const size = playBadgeSize(png);
+  if (size === null) {
+    warn(`src/${path} is no PNG the build can measure: the ${lang} home page leaves it out.`);
+    return null;
+  }
+  const alt = STORE[lang].playBadgeAlt;
+  return badgeLink(config.playStoreUrl, `${root}${path}`, size.width, size.height, alt);
+}
+
 /**
- * The official badge, linked, once the App Store link is set and the badge file of the language is
- * there. Otherwise the availability line. The badge file itself is copied unmodified.
+ * The official badges, linked, side by side. Without the App Store badge, the availability line
+ * comes first. The badge files themselves are copied unmodified.
  */
 function storeBlock(lang, root, config, images, warn) {
-  const text = STORE[lang];
-  if (config.appStoreUrl !== null) {
-    const path = config.badges[lang];
-    const svg = images.get(path);
-    const width = svg === undefined ? null : badgeWidth(svg.toString('utf8'));
-    if (svg === undefined) {
-      warn(`No App Store badge at src/${path}: the ${lang} home page shows the availability line.`);
-    } else if (width === null) {
-      warn(`src/${path} has no size: the ${lang} home page shows the availability line.`);
-    } else {
-      return (
-        `<p class="store"><a class="store-badge" href="${escapeHtml(config.appStoreUrl)}">` +
-        `<img src="${root}${path}" width="${width}" height="${BADGE_HEIGHT}" alt="${escapeHtml(text.badgeAlt)}">` +
-        '</a></p>'
-      );
-    }
-  }
-  return `<p class="availability">${escapeHtml(text.availability)}</p>`;
+  const apple = appStoreBadge(lang, root, config, images, warn);
+  const play = playStoreBadge(lang, root, config, images, warn);
+  const badges = [apple, play].filter((badge) => badge !== null);
+  return (
+    (apple === null ? `<p class="availability">${escapeHtml(STORE[lang].availability)}</p>` : '') +
+    (badges.length > 0 ? `<p class="store">${badges.join('')}</p>` : '')
+  );
 }
 
 /** Open Graph and Twitter tags of a home page. */

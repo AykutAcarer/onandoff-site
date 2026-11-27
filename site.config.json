@@ -3,5 +3,10 @@
   "badges": {
     "en": "img/badges/app-store-en.svg",
     "tr": "img/badges/app-store-tr.svg"
+  },
+  "playStoreUrl": "https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff",
+  "playBadges": {
+    "en": "img/badges/google-play-en.png",
+    "tr": "img/badges/google-play-tr.png"
   }
 }

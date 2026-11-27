@@ -149,11 +149,17 @@ img {
   font-weight: 600;
 }
 
+/* The badges side by side, centred on their visible middle; on narrow screens one above the other.
+   The Google Play files carry part of their clear space as transparent pixels. */
 .store {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
   margin: 0 0 1rem;
 }
 
-/* Clear space around the badge: 0.75rem is a quarter of its 48 px height. */
+/* Clear space around each badge: 0.75rem is a quarter of the 48 px badge height. */
 .store-badge {
   display: inline-block;
   padding: 0.75rem;
