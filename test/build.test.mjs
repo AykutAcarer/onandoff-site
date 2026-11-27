@@ -1425,6 +1425,10 @@ describe('Android on the legal and support pages', () => {
           'The widget is part of Pro. Touch and hold an empty spot on your home screen, tap Widgets, find On & Off and add it. If it shows old data, open the app once; the widget then updates by itself.',
         ],
         [
+          'Is Pro a subscription?',
+          'No. Pro is a one-time purchase. After reinstalling the app, tap Restore Purchase.',
+        ],
+        [
           'Does Pro bought on iPhone work on Android?',
           'No. App Store and Google Play purchases are separate, and the app has no account to link them.',
         ],
@@ -1446,6 +1450,10 @@ describe('Android on the legal and support pages', () => {
         [
           "Widget'ı nasıl eklerim?",
           "Widget Pro'ya dahildir. Ana ekranında boş bir yere basılı tut, Widget'lar'a dokun, On & Off'u bul ve ekle. Eski bilgi gösterirse uygulamayı bir kez aç; widget sonra kendiliğinden güncellenir.",
+        ],
+        [
+          'Pro bir abonelik mi?',
+          "Hayır. Pro tek seferlik bir satın almadır. Uygulamayı yeniden yükledikten sonra Satın Alımı Geri Yükle'ye dokun.",
         ],
         [
           "iPhone'da alınan Pro Android'de çalışır mı?",
