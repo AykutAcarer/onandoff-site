@@ -1313,17 +1313,19 @@ describe('Android on the legal and support pages', () => {
   };
   const langOf = (path) => (path.startsWith('tr/') ? 'tr' : 'en');
 
-  /** The text under an h2, up to the next h2; the heading may carry a number such as "3.". */
-  const section = (html, heading) => {
+  /** The markup under an h2, up to the next h2; the heading may carry a number such as "3.". */
+  const sectionHtml = (html, heading) => {
     const parts = mainOf(html).split(/(?=<h2\b)/);
     const part = parts.find((candidate) => {
       const match = candidate.match(/^<h2\b[^>]*>([\s\S]*?)<\/h2>/);
       return match && textOf(match[1]).replace(/^\d+\.\s*/, '') === heading;
     });
     assert.ok(part, `h2 "${heading}"`);
-    // Links are inline: drop their tags without the space textOf puts in.
-    return textOf(part.replace(/^<h2\b[^>]*>[\s\S]*?<\/h2>/, '').replace(/<\/?a\b[^>]*>/g, ''));
+    return part.replace(/^<h2\b[^>]*>[\s\S]*?<\/h2>/, '');
   };
+
+  /** The text of sectionHtml. Links are inline: drop their tags without the space textOf puts in. */
+  const section = (html, heading) => textOf(sectionHtml(html, heading).replace(/<\/?a\b[^>]*>/g, ''));
 
   const hasLink = (html, url, text = url) =>
     [...mainOf(html).matchAll(/<a href="([^"]+)">([\s\S]*?)<\/a>/g)].some(
@@ -1419,6 +1421,10 @@ describe('Android on the legal and support pages', () => {
           'Set up your new device with the same Google account and restore its backup; your calendars come with it. To get Pro back, tap Restore Purchase in Settings.',
         ],
         [
+          'How do I add the widget?',
+          'The widget is part of Pro. Touch and hold an empty spot on your home screen, tap Widgets, find On & Off and add it. If it shows old data, open the app once; the widget then updates by itself.',
+        ],
+        [
           'Does Pro bought on iPhone work on Android?',
           'No. App Store and Google Play purchases are separate, and the app has no account to link them.',
         ],
@@ -1436,6 +1442,10 @@ describe('Android on the legal and support pages', () => {
         [
           'Yeni bir cihaza nasıl geçerim?',
           "Yeni cihazını aynı Google hesabıyla kur ve yedeğini geri yükle; takvimlerin de gelir. Pro'yu geri almak için Ayarlar'da Satın Alımı Geri Yükle'ye dokun.",
+        ],
+        [
+          "Widget'ı nasıl eklerim?",
+          "Widget Pro'ya dahildir. Ana ekranında boş bir yere basılı tut, Widget'lar'a dokun, On & Off'u bul ve ekle. Eski bilgi gösterirse uygulamayı bir kez aç; widget sonra kendiliğinden güncellenir.",
         ],
         [
           "iPhone'da alınan Pro Android'de çalışır mı?",
@@ -1484,6 +1494,8 @@ describe('Android on the legal and support pages', () => {
       for (const [question, answer] of answers) {
         assert.ok(androidPart.includes(`${question} ${answer}`), question);
       }
+      // The questions come in this order, each once, and nothing else is asked there.
+      assert.deepEqual(elements(sectionHtml(html, android), 'h3'), answers.map(([q]) => q));
       assert.ok(section(html, iphone).includes(iphoneQuestion));
       assert.ok(mainOf(html).indexOf(`>${iphone}<`) < mainOf(html).indexOf(`>${android}<`));
     });
