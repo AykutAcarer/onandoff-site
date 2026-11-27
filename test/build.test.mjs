@@ -1414,7 +1414,7 @@ describe('Android on the legal and support pages', () => {
       answers: [
         [
           'Where is my data stored?',
-          "Only on this device. There's no account and no server. Your data is included in your device's Google backup if backup is turned on.",
+          "Only on this device. There is no account and no server. If backup is turned on, your data is included in your device's Google backup.",
         ],
         [
           'How do I move to a new device?',
@@ -1441,7 +1441,7 @@ describe('Android on the legal and support pages', () => {
       answers: [
         [
           'Verilerim nerede saklanıyor?',
-          'Yalnızca bu cihazda. Hesap ve sunucu yok. Verilerin, yedekleme açıksa cihazının Google yedeğine dahildir.',
+          'Yalnızca bu cihazda. Hesap ve sunucu yok. Yedekleme açıksa verilerin cihazının Google yedeğine dahildir.',
         ],
         [
           'Yeni bir cihaza nasıl geçerim?',
@@ -1456,7 +1456,7 @@ describe('Android on the legal and support pages', () => {
           "Hayır. Pro tek seferlik bir satın almadır. Uygulamayı yeniden yükledikten sonra Satın Alımı Geri Yükle'ye dokun.",
         ],
         [
-          "iPhone'da alınan Pro Android'de çalışır mı?",
+          "iPhone'da aldığım Pro Android'de geçerli mi?",
           'Hayır. App Store ve Google Play satın alımları ayrıdır; uygulamada bunları bağlayacak bir hesap yok.',
         ],
       ],
