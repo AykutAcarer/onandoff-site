@@ -5,17 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF8F3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101A29">
 <link rel="icon" type="image/png" href="{{root}}img/app-icon.png">
 <link rel="apple-touch-icon" href="{{root}}img/app-icon.png">
-{{social}}{{alternates}}<link rel="stylesheet" href="{{root}}styles.css">
+{{social}}{{alternates}}<link rel="stylesheet" href="{{root}}qts.css">
+<link rel="stylesheet" href="{{root}}styles.css">
 </head>
-<body>
+<body data-app="onandoff">
+<a class="skip-link" href="#main" lang="{{uiLang}}">{{skipLabel}}</a>
 {{header}}
-<main>
+{{appNav}}<main id="main">
 {{content}}
 </main>
 {{footer}}
+{{toTop}}
 </body>
 </html>

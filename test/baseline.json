@@ -1,0 +1,40 @@
+{
+  "note": "Output paths and ids of every page on main before the move to qts-design (commit e784143). Generated once; do not regenerate.",
+  "paths": [
+    ".nojekyll",
+    "404.html",
+    "img/app-icon.png",
+    "img/badges/app-store-en.svg",
+    "img/badges/app-store-tr.svg",
+    "img/badges/google-play-en.png",
+    "img/badges/google-play-tr.png",
+    "img/en/shot-1.png",
+    "img/en/shot-2.png",
+    "img/en/shot-3.png",
+    "img/tr/shot-1.png",
+    "img/tr/shot-2.png",
+    "img/tr/shot-3.png",
+    "impressum/index.html",
+    "index.html",
+    "privacy/index.html",
+    "styles.css",
+    "support/index.html",
+    "terms/index.html",
+    "tr/index.html",
+    "tr/privacy/index.html",
+    "tr/support/index.html",
+    "tr/terms/index.html"
+  ],
+  "ids": {
+    "index.html": [],
+    "tr/index.html": [],
+    "privacy/index.html": [],
+    "tr/privacy/index.html": [],
+    "terms/index.html": [],
+    "tr/terms/index.html": [],
+    "support/index.html": [],
+    "tr/support/index.html": [],
+    "impressum/index.html": [],
+    "404.html": []
+  }
+}

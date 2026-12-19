@@ -223,11 +223,10 @@ const paeth = (left, up, upLeft) => {
 };
 
 /**
- * The size of a PNG and the rows its visible pixels span (bottom exclusive), or null for a file
- * this reader does not handle or one without a visible pixel. Google's badge files carry clear
- * space as transparent pixels, which the badge height on the page must leave out.
+ * The size of a PNG and the box its visible pixels span (bottom and right exclusive), or null for a
+ * file this reader does not handle or one without a visible pixel.
  */
-export function pngVisibleRows(bytes) {
+export function pngVisibleBox(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 8 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
     return null;
   }
@@ -282,6 +281,8 @@ export function pngVisibleRows(bytes) {
   let previous = Buffer.alloc(stride);
   let top = -1;
   let bottom = -1;
+  let left = width;
+  let right = -1;
   for (let y = 0; y < height; y += 1) {
     const start = y * (stride + 1);
     const filter = raw[start];
@@ -300,12 +301,23 @@ export function pngVisibleRows(bytes) {
       if (alphaAt(row, x) > 0) {
         if (top === -1) top = y;
         bottom = y + 1;
-        break;
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
       }
     }
     previous = row;
   }
-  return top === -1 ? null : { width, height, top, bottom };
+  return top === -1 ? null : { width, height, top, bottom, left, right };
+}
+
+/**
+ * The size of a PNG and the rows its visible pixels span (bottom exclusive), or null for a file
+ * this reader does not handle or one without a visible pixel. Google's badge files carry clear
+ * space as transparent pixels, which the badge height on the page must leave out.
+ */
+export function pngVisibleRows(bytes) {
+  const box = pngVisibleBox(bytes);
+  return box === null ? null : { width: box.width, height: box.height, top: box.top, bottom: box.bottom };
 }
 
 /**
@@ -354,18 +366,16 @@ const ROUTES = {
   support: 'support/',
 };
 
+/** The lead of each home page: the hero's intro, which the description and Open Graph repeat. */
+export const LEAD = {
+  en: 'On & Off is a shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.',
+  tr: 'On & Off bir vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.',
+};
+
 const META = {
   home: {
-    en: {
-      title: 'On & Off',
-      description:
-        'Rotation calendar for iPhone and Android. Set your rotation once and see every work day and day off for years ahead.',
-    },
-    tr: {
-      title: 'On & Off',
-      description:
-        'iPhone ve Android için vardiya takvimi. Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
-    },
+    en: { title: 'On & Off', description: LEAD.en },
+    tr: { title: 'On & Off', description: LEAD.tr },
   },
   privacy: {
     en: {
@@ -399,12 +409,6 @@ const META = {
   },
 };
 
-/** The lead of each home page, which Open Graph repeats. */
-export const LEAD = {
-  en: 'Set your rotation once and see every work day and day off for years ahead.',
-  tr: 'Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
-};
-
 const STORE = {
   en: {
     availability: 'Coming soon to the App Store',
@@ -422,6 +426,84 @@ const OG_LOCALE = { en: 'en_US', tr: 'tr_TR' };
 
 const IMPRESSUM_ROUTE = 'impressum/';
 
+/* ---------- Quiet Tap Studio (qts-design: src/design/, copied from the studio; see the README) ---------- */
+
+export const STUDIO = {
+  name: 'Quiet Tap Studio',
+  home: { en: 'https://aykutacarer.github.io/', tr: 'https://aykutacarer.github.io/tr/' },
+  // The year of the copyright line, as on the site before.
+  year: '2026',
+};
+
+/** The studio's other app, in the footer's list of apps. */
+export const BREASTFEED_BUTTON = {
+  name: { en: 'Breastfeed Button', tr: 'Emzirme Butonu' },
+  href: {
+    en: 'https://aykutacarer.github.io/breastfeed-button/',
+    tr: 'https://aykutacarer.github.io/tr/breastfeed-button/',
+  },
+};
+
+/** The studio's profiles, in this order; the glyphs are Simple Icons' files in src/design/social/. */
+export const SOCIAL = [
+  {
+    icon: 'instagram',
+    url: 'https://www.instagram.com/quiettapstudio/',
+    label: { en: 'Quiet Tap Studio on Instagram', tr: "Instagram'da Quiet Tap Studio" },
+  },
+  {
+    icon: 'tiktok',
+    url: 'https://www.tiktok.com/@quiet.tap.studio',
+    label: { en: 'Quiet Tap Studio on TikTok', tr: "TikTok'ta Quiet Tap Studio" },
+  },
+  {
+    icon: 'x',
+    url: 'https://x.com/quiettapstudio',
+    label: { en: 'Quiet Tap Studio on X', tr: "X'te Quiet Tap Studio" },
+  },
+  {
+    icon: 'facebook',
+    url: 'https://www.facebook.com/profile.php?id=61597666083852',
+    label: { en: 'Quiet Tap Studio on Facebook', tr: "Facebook'ta Quiet Tap Studio" },
+  },
+];
+
+/** Words of the shared parts, per page language. */
+const UI = {
+  en: {
+    skip: 'Skip to content',
+    language: 'Language',
+    contents: 'Contents',
+    backToTop: 'Back to top',
+    tagline: 'Small, calm apps.',
+    runBy: (owner) => `Quiet Tap Studio is run by ${owner}.`,
+    apps: 'Apps',
+    studio: 'Studio',
+    contact: 'Contact',
+    impressum: 'Impressum',
+    websitePrivacy: 'Website privacy',
+    follow: 'Follow',
+    appNav: { home: 'Overview', privacy: 'Privacy', terms: 'Terms', support: 'Support' },
+  },
+  tr: {
+    skip: 'İçeriğe geç',
+    language: 'Dil',
+    contents: 'İçindekiler',
+    backToTop: 'Başa dön',
+    tagline: 'Küçük, sakin uygulamalar.',
+    runBy: (owner) => `Quiet Tap Studio, ${owner} tarafından yürütülür.`,
+    apps: 'Uygulamalar',
+    studio: 'Stüdyo',
+    contact: 'İletişim',
+    impressum: 'Künye (Impressum)',
+    websitePrivacy: 'Web sitesi gizliliği',
+    follow: 'Takip et',
+    appNav: { home: 'Genel bakış', privacy: 'Gizlilik', terms: 'Şartlar', support: 'Destek' },
+  },
+};
+
+const LANG_NAMES = { en: 'English', tr: 'Türkçe' };
+
 /** From a route to the site root, so that the site works under any sub-path. */
 const rootFor = (route) => {
   const depth = route.split('/').filter(Boolean).length;
@@ -430,17 +512,95 @@ const rootFor = (route) => {
 
 const routeFor = (lang, route) => (lang === 'tr' ? `tr/${route}` : route);
 
-function languageSwitch(root, current, enRoute, trRoute) {
-  const entry = (lang, label, route) =>
-    lang === current
-      ? `<span lang="${lang}" aria-current="page">${label}</span>`
-      : `<a href="${root}${route}" lang="${lang}" hreflang="${lang}">${label}</a>`;
-  return `${entry('en', 'English', enRoute)} / ${entry('tr', 'Türkçe', trRoute)}`;
+/** EN · TR, each to the same page in that language; the current one is marked (none on the Impressum). */
+function languageSwitch(root, current, routes, ui) {
+  const items = ['en', 'tr'].map((lang) => {
+    const label = `${lang.toUpperCase()}<span class="sr-only"> (${LANG_NAMES[lang]})</span>`;
+    const state = lang === current ? ' aria-current="page"' : ` hreflang="${lang}"`;
+    return `<li><a href="${root}${routes[lang]}" lang="${lang}"${state}>${label}</a></li>`;
+  });
+  return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
 }
 
-const badgeLink = (href, src, width, height, alt) =>
-  `<a class="store-badge" href="${escapeHtml(href)}">` +
-  `<img src="${src}" width="${width}" height="${height}" alt="${escapeHtml(alt)}"></a>`;
+/**
+ * A platform's glyph from src/design/social/<icon>.svg (Simple Icons, unmodified files), inlined so
+ * it takes the text colour. Decorative: the link carries the name.
+ */
+export function socialIcon(icon) {
+  const svg = readSrc(`design/social/${icon}.svg`);
+  const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1];
+  const paths = [...svg.matchAll(/<path d="([^"]+)"\/>/g)].map(([, d]) => `<path d="${d}"/>`);
+  if (!viewBox || paths.length === 0) throw new Error(`Not a Simple Icons glyph: src/design/social/${icon}.svg`);
+  return `<svg viewBox="${viewBox}" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">${paths.join('')}</svg>`;
+}
+
+const socialItems = (lang) =>
+  SOCIAL.map(
+    ({ url, icon, label }) =>
+      `<li><a class="social-link" href="${escapeHtml(url)}" rel="me noopener" aria-label="${escapeHtml(label[lang])}">${socialIcon(icon)}</a></li>`,
+  ).join('\n');
+
+/** On & Off (this site, in the page language) and the studio's other app. */
+const footerApps = (root, lang) =>
+  `<li><a href="${root}${routeFor(lang, '')}">On &amp; Off</a></li>\n` +
+  `<li><a href="${BREASTFEED_BUTTON.href[lang]}">${escapeHtml(BREASTFEED_BUTTON.name[lang])}</a></li>`;
+
+/** Overview · Privacy · Terms · Support as pills, the current page marked: on the sub-pages only. */
+function appNav(page, root, ui) {
+  if (page.kind === undefined || page.kind === 'home') return '';
+  const items = Object.entries(ROUTES)
+    .map(([kind, route]) => {
+      const current = kind === page.kind ? ' aria-current="page"' : '';
+      return `<li><a class="pill" href="${root}${routeFor(page.lang, route)}"${current}>${escapeHtml(ui.appNav[kind])}</a></li>`;
+    })
+    .join('\n');
+  return fill(readSrc('design/partials/app-nav.html'), {}, {
+    appName: 'On &amp; Off',
+    appNavItems: items,
+    lang: page.lang,
+  });
+}
+
+/** Contents list from the <h2 id="…" data-toc> headings of a page. */
+export function tableOfContents(html) {
+  return [...html.matchAll(/<h2 id="([a-z0-9-]+)" data-toc>([\s\S]*?)<\/h2>/g)]
+    .map(([, id, text]) => `<li><a href="#${id}">${text}</a></li>`)
+    .join('\n');
+}
+
+const TO_TOP_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+
+/* ---------- Store badges (the studio's layout: qts.css, appStoreBadgeLayout, playBadgeLayout) ---------- */
+
+const round2 = (value) => Math.round(value * 100) / 100;
+// Clear space around a badge: a quarter of its height (Apple and Google).
+const CLEAR_SPACE = BADGE_HEIGHT / 4;
+
+/**
+ * Size and padding of a Google Play badge PNG: its visible artwork exactly as high as the App Store
+ * badge, with clear space of a quarter of that height on every side, the file's own transparent
+ * margin counting towards it. CSS sizes are exact to 1/100 px; width and height attributes (rounded
+ * up) only reserve the space. Null for a file the build cannot measure.
+ */
+export function playBadgeLayout(png) {
+  const box = pngVisibleBox(png);
+  const size = playBadgeSize(png);
+  if (box === null || size === null) return null;
+  const scale = BADGE_HEIGHT / (box.bottom - box.top);
+  const pad = (margin) => round2(Math.max(0, CLEAR_SPACE - margin * scale));
+  return {
+    ...size,
+    cssHeight: round2(box.height * scale),
+    visibleHeight: round2((box.bottom - box.top) * scale),
+    padTop: pad(box.top),
+    padRight: pad(box.width - box.right),
+    padBottom: pad(box.height - box.bottom),
+    padLeft: pad(box.left),
+    insetX: round2(box.left * scale),
+  };
+}
 
 /** The App Store badge, linked, or null while the link or a usable badge file is missing. */
 function appStoreBadge(lang, root, config, images, warn) {
@@ -456,7 +616,11 @@ function appStoreBadge(lang, root, config, images, warn) {
     warn(`src/${path} has no size: the ${lang} home page shows the availability line.`);
     return null;
   }
-  return badgeLink(config.appStoreUrl, `${root}${path}`, width, BADGE_HEIGHT, STORE[lang].badgeAlt);
+  // The height is also set inline: the base rule img { height: auto } would draw the SVG at its own 40 px.
+  return (
+    `<a class="app-store-badge" style="padding:${CLEAR_SPACE}px;margin-left:-${CLEAR_SPACE}px" href="${escapeHtml(config.appStoreUrl)}">` +
+    `<img src="${root}${path}" width="${width}" height="${BADGE_HEIGHT}" style="height:${BADGE_HEIGHT}px" alt="${escapeHtml(STORE[lang].badgeAlt)}"></a>`
+  );
 }
 
 /** The Google Play badge, linked, or null while the link or a usable badge file is missing. */
@@ -468,36 +632,42 @@ function playStoreBadge(lang, root, config, images, warn) {
     warn(`No Google Play badge at src/${path}: the ${lang} home page leaves it out.`);
     return null;
   }
-  const size = playBadgeSize(png);
-  if (size === null) {
+  const layout = playBadgeLayout(png);
+  if (layout === null) {
     warn(`src/${path} is no PNG the build can measure: the ${lang} home page leaves it out.`);
     return null;
   }
-  const alt = STORE[lang].playBadgeAlt;
-  return badgeLink(config.playStoreUrl, `${root}${path}`, size.width, size.height, alt);
+  const { width, height, cssHeight, padTop, padRight, padBottom, padLeft, insetX } = layout;
+  const style = `padding:${padTop}px ${padRight}px ${padBottom}px ${padLeft}px;margin-left:-${round2(padLeft + insetX)}px`;
+  return (
+    `<a class="play-badge" style="${style}" href="${escapeHtml(config.playStoreUrl)}">` +
+    `<img src="${root}${path}" width="${width}" height="${height}" style="height:${cssHeight}px" alt="${escapeHtml(STORE[lang].playBadgeAlt)}"></a>`
+  );
 }
 
 /**
- * The official badges, linked, side by side. Without the App Store badge, the availability line
- * comes first. The badge files themselves are copied unmodified.
+ * The official badges, linked, side by side, App Store first; without the App Store badge, its
+ * availability line. The badge files themselves are copied unmodified.
  */
 function storeBlock(lang, root, config, images, warn) {
   const apple = appStoreBadge(lang, root, config, images, warn);
   const play = playStoreBadge(lang, root, config, images, warn);
   const badges = [apple, play].filter((badge) => badge !== null);
   return (
+    '<div class="store-area">' +
+    (badges.length > 0 ? `<div class="store-badges">${badges.join('')}</div>` : '') +
     (apple === null ? `<p class="availability">${escapeHtml(STORE[lang].availability)}</p>` : '') +
-    (badges.length > 0 ? `<p class="store">${badges.join('')}</p>` : '')
+    '</div>'
   );
 }
 
-/** Open Graph and Twitter tags of a home page. */
+/** Open Graph and Twitter tags of a home page; the image is the hero's screen, by absolute URL. */
 function socialMeta(lang) {
   return [
     ['property', 'og:type', 'website'],
     ['property', 'og:title', 'On & Off'],
     ['property', 'og:description', LEAD[lang]],
-    ['property', 'og:image', `${SITE_URL}img/${lang}/shot-1.png`],
+    ['property', 'og:image', `${SITE_URL}img/onandoff/${lang}/01-month.png`],
     ['property', 'og:locale', OG_LOCALE[lang]],
     ['name', 'twitter:card', 'summary_large_image'],
   ]
@@ -505,19 +675,18 @@ function socialMeta(lang) {
     .join('');
 }
 
-function renderPage(
-  { template, route, lang, uiLang, home, meta, switchTo, alternates, isHome },
-  identity,
-  { config, images, warn },
-) {
-  const root = rootFor(route);
+function renderPage(page, identity, { config, images, warn }) {
+  const { template, lang, uiLang, meta, switchTo, alternates, kind } = page;
+  const root = page.root ?? rootFor(page.route);
+  const ui = UI[uiLang];
+  const content = readSrc(`pages/${template}`);
   const alternateLinks = (alternates ?? [])
     .map(([hreflang, target]) => `<link rel="alternate" hreflang="${hreflang}" href="${root}${target}">\n`)
     .join('');
   const layout = readSrc('layout.html')
-    .replace('{{header}}', () => readSrc('partials/header.html'))
-    .replace('{{footer}}', () => readSrc(`partials/footer.${uiLang}.html`))
-    .replace('{{content}}', () => readSrc(`pages/${template}`));
+    .replace('{{header}}', () => readSrc('design/partials/header.html'))
+    .replace('{{footer}}', () => readSrc('design/partials/footer.html'))
+    .replace('{{content}}', () => content);
   return fill(layout, identity, {
     root,
     lang,
@@ -525,41 +694,52 @@ function renderPage(
     title: escapeHtml(meta.title),
     description: escapeHtml(meta.description),
     alternates: alternateLinks,
-    social: isHome ? socialMeta(lang) : '',
-    appStore: isHome ? storeBlock(lang, root, config, images, warn) : '',
-    homeHref: `${root}${home}`,
-    languageSwitch: languageSwitch(root, switchTo.current, switchTo.en, switchTo.tr),
-    switchLabel: uiLang === 'tr' ? 'Dil' : 'Language',
-    footerLabel: uiLang === 'tr' ? 'Yasal bilgiler ve destek' : 'Legal and support',
+    social: kind === 'home' ? socialMeta(lang) : '',
+    appStore: kind === 'home' ? storeBlock(lang, root, config, images, warn) : '',
+    skipLabel: ui.skip,
+    home: STUDIO.home[uiLang],
+    siteName: STUDIO.name,
+    languageSwitch: languageSwitch(root, switchTo.current, switchTo, ui),
+    appNav: appNav(page, root, ui),
+    tocLabel: ui.contents,
+    toc: tableOfContents(content),
+    footerTagline: escapeHtml(ui.tagline),
+    runBy: escapeHtml(ui.runBy(identity.name)),
+    appsLabel: escapeHtml(ui.apps),
+    footerApps: footerApps(root, uiLang),
+    studioLabel: escapeHtml(ui.studio),
+    contact: escapeHtml(identity.email),
+    contactLabel: escapeHtml(ui.contact),
+    impressumHref: `${root}${IMPRESSUM_ROUTE}`,
+    impressumLabel: escapeHtml(ui.impressum),
+    // This site's privacy policy covers the website too, in its section "This website".
+    websitePrivacyHref: `${root}${routeFor(uiLang, 'privacy/')}#website`,
+    websitePrivacyLabel: escapeHtml(ui.websitePrivacy),
+    followLabel: escapeHtml(ui.follow),
+    footerSocial: socialItems(uiLang),
+    year: STUDIO.year,
+    owner: escapeHtml(identity.name),
+    toTop: `<a class="to-top" href="#top" lang="${uiLang}" aria-label="${escapeHtml(ui.backToTop)}">${TO_TOP_ICON}</a>`,
   });
 }
 
-/**
- * Every generated file, by its path from the output folder: text, and the images as bytes. Throws on
- * an invalid config or a leftover placeholder.
- */
-export function renderSite(
-  identity,
-  { config = loadConfigOrThrow(), images = siteImages(), warn = () => {} } = {},
-) {
-  const problems = validateConfig(config);
-  if (problems.length > 0) throw new Error(`site.config.json: ${problems.join(' ')}`);
+/** Every page with its template, route, languages and meta, the 404 page last. */
+export function sitePages() {
   const pages = [];
-  for (const [page, route] of Object.entries(ROUTES)) {
-    const name = page === 'home' ? 'index' : page;
+  for (const [kind, route] of Object.entries(ROUTES)) {
+    const name = kind === 'home' ? 'index' : kind;
     const alternates = [
       ['en', route],
       ['tr', routeFor('tr', route)],
     ];
     for (const lang of LANGS) {
       pages.push({
-        isHome: page === 'home',
+        kind,
         template: `${name}.${lang}.html`,
         route: routeFor(lang, route),
         lang,
         uiLang: lang,
-        home: routeFor(lang, ''),
-        meta: META[page][lang],
+        meta: META[kind][lang],
         switchTo: { current: lang, en: route, tr: routeFor('tr', route) },
         alternates,
       });
@@ -571,34 +751,65 @@ export function renderSite(
     route: IMPRESSUM_ROUTE,
     lang: 'de',
     uiLang: 'en',
-    home: '',
     meta: {
       title: 'Impressum — On & Off',
       description: 'Impressum und Legal Notice von On & Off, Angaben gemäß § 5 DDG.',
     },
     switchTo: { current: null, en: '', tr: 'tr/' },
   });
+  // Served for any missing path under the site, at any depth: its links start at the site's path.
+  pages.push({
+    template: '404.html',
+    output: '404.html',
+    root: SITE_PATH,
+    lang: 'en',
+    uiLang: 'en',
+    meta: { title: 'Page not found — On & Off', description: 'Page not found. / Sayfa bulunamadı.' },
+    switchTo: { current: null, en: '', tr: 'tr/' },
+  });
+  return pages;
+}
+
+/** Every file under src/<folder>, by its path from the output folder, as bytes. */
+function readFolder(folder) {
+  const files = new Map();
+  const dir = join(SRC, folder);
+  for (const name of readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
+    const path = join(dir, name);
+    if (statSync(path).isFile()) files.set(`${folder}/${name.split(sep).join('/')}`, readFileSync(path));
+  }
+  return files;
+}
+
+/** The design system's stylesheet, served at the site root next to fonts/figtree/. */
+export const DESIGN_CSS = 'qts.css';
+
+/**
+ * Every generated file, by its path from the output folder: text, and the images and fonts as
+ * bytes. Throws on an invalid config or a leftover placeholder.
+ */
+export function renderSite(
+  identity,
+  { config = loadConfigOrThrow(), images = siteImages(), warn = () => {} } = {},
+) {
+  const problems = validateConfig(config);
+  if (problems.length > 0) throw new Error(`site.config.json: ${problems.join(' ')}`);
 
   const files = new Map();
-  for (const page of pages) {
-    files.set(`${page.route}index.html`, renderPage(page, identity, { config, images, warn }));
+  for (const page of sitePages()) {
+    files.set(page.output ?? `${page.route}index.html`, renderPage(page, identity, { config, images, warn }));
   }
-  files.set(
-    '404.html',
-    fill(readSrc('pages/404.html'), identity, {
-      sitePath: SITE_PATH,
-      title: escapeHtml('Page not found — On & Off'),
-    }),
-  );
 
   const leftovers = [...files].filter(([, html]) => /\{\{|\}\}/.test(html)).map(([path]) => path);
   if (leftovers.length > 0) {
     throw new Error(`Unfilled placeholders in: ${leftovers.join(', ')}`);
   }
 
+  files.set(DESIGN_CSS, readSrc(`design/${DESIGN_CSS}`));
   files.set('styles.css', readSrc('styles.css'));
   files.set('.nojekyll', '');
   for (const [path, bytes] of images) files.set(path, bytes);
+  for (const [path, bytes] of readFolder('fonts')) files.set(path, bytes);
   return files;
 }
 

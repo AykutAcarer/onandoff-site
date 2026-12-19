@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Quiet Tap Studio">
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#5FB3A3" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="17" fill="none" stroke="#5FB3A3" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="8" fill="#5FB3A3"/>
+</svg>

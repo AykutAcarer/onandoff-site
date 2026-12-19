@@ -1,0 +1,5 @@
+src/design/qts.css -text
+docs/qts.css -text
+src/design/social/*.svg -text
+src/img/badges/app-store-*.svg -text
+docs/img/badges/app-store-*.svg -text

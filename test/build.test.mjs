@@ -54,11 +54,13 @@ const PAGES = [
   'tr/support/index.html',
   'impressum/index.html',
 ];
-const EN_LINKS = ['Support', 'Privacy Policy', 'Terms of Use', 'Impressum'];
-const TR_LINKS = ['Destek', 'Gizlilik Politikası', 'Kullanım Şartları', 'Künye (Impressum)'];
+// The footer's links in the studio's footer (qts-design): apps, then the studio's column.
+const EN_LINKS = ['On &amp; Off', 'Breastfeed Button', 'Contact', 'Impressum', 'Website privacy'];
+const TR_LINKS = ['On &amp; Off', 'Emzirme Butonu', 'İletişim', 'Künye (Impressum)', 'Web sitesi gizliliği'];
 
 const IMAGES = [
   'img/app-icon.png',
+  'img/brand/qts-mark.svg',
   'img/badges/app-store-en.svg',
   'img/badges/app-store-tr.svg',
   'img/badges/google-play-en.png',
@@ -69,6 +71,9 @@ const IMAGES = [
   'img/tr/shot-1.png',
   'img/tr/shot-2.png',
   'img/tr/shot-3.png',
+  ...['en', 'tr'].flatMap((lang) =>
+    ['01-month', '02-hours', '03-changed-day', '04-widget', '05-templates'].map((name) => `img/onandoff/${lang}/${name}.png`),
+  ),
 ];
 
 const site = renderSite(VALID);
@@ -264,7 +269,7 @@ describe('main', () => {
       );
       main([], { root, ...silent().options });
       const home = readFileSync(join(root, 'docs', 'index.html'), 'utf8');
-      assert.ok(home.includes('© 2026 Testa Beispiel</p>'));
+      assert.ok(home.includes('© 2026 Testa Beispiel · Quiet Tap Studio</p>'));
     });
   });
 });
@@ -380,14 +385,14 @@ describe('every page', () => {
       for (const label of langOf(path) === 'tr' ? TR_LINKS : EN_LINKS) {
         assert.ok(footer.includes(`>${label}</a>`), label);
       }
-      assert.ok(footer.includes(`© 2026 ${VALID.name}`));
+      assert.ok(footer.includes(`© 2026 ${VALID.name} · Quiet Tap Studio`));
     });
 
-    it(`${path}: has the home link and the language switch`, () => {
+    it(`${path}: has the studio's home link and the language switch`, () => {
       const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-      assert.ok(header.includes('>On &amp; Off</a>'));
-      assert.ok(header.includes('>English<'));
-      assert.ok(header.includes('>Türkçe<'));
+      assert.ok(header.includes('>Quiet Tap Studio</a>'));
+      assert.ok(header.includes('>EN<span class="sr-only"> (English)</span>'));
+      assert.ok(header.includes('>TR<span class="sr-only"> (Türkçe)</span>'));
     });
 
     it(`${path}: runs no script, sets no cookie and asks for nothing external`, () => {
@@ -452,6 +457,7 @@ describe('hreflang', () => {
 
 describe('internal links', () => {
   const targetOf = (from, href) => {
+    if (href.startsWith('#')) return from;
     const clean = href.split('#')[0];
     const path = clean.startsWith('/onandoff-site/')
       ? clean.slice('/onandoff-site/'.length)
@@ -469,7 +475,11 @@ describe('internal links', () => {
       assert.ok(hrefs.length > 0);
       for (const href of hrefs) {
         if (/^(https:|mailto:)/.test(href)) continue;
-        assert.ok(site.has(targetOf(path, href)), `${href} -> ${targetOf(path, href)}`);
+        const target = targetOf(path, href);
+        assert.ok(site.has(target), `${href} -> ${target}`);
+        // A link to a part of a page lands on an element with that id.
+        const fragment = href.split('#')[1];
+        if (fragment !== undefined) assert.ok(site.get(target).includes(` id="${fragment}"`), `${href} -> ${target}`);
       }
     });
   }
@@ -489,101 +499,21 @@ describe('internal links', () => {
   });
 
   it('home links stay in the language of the page', () => {
-    assert.ok(site.get('privacy/index.html').includes('class="brand" href="../"'));
-    assert.ok(site.get('tr/privacy/index.html').includes('class="brand" href="../../tr/"'));
-    assert.ok(site.get('impressum/index.html').includes('class="brand" href="../"'));
+    assert.ok(site.get('privacy/index.html').includes('<a class="pill" href="../">Overview</a>'));
+    assert.ok(site.get('tr/privacy/index.html').includes('<a class="pill" href="../../tr/">Genel bakış</a>'));
+    assert.ok(site.get('privacy/index.html').includes('<li><a href="../">On &amp; Off</a></li>'));
+    assert.ok(site.get('tr/privacy/index.html').includes('<li><a href="../../tr/">On &amp; Off</a></li>'));
+    assert.ok(site.get('impressum/index.html').includes('<li><a href="../">On &amp; Off</a></li>'));
   });
 });
 
 describe('styles', () => {
+  // The look comes from qts.css (tested in brand.test.mjs); styles.css only adds a few rules on top.
   const css = site.get('styles.css');
-  const dark = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
-  const light = css.slice(0, css.indexOf('@media'));
 
-  const token = (block, name) => {
-    const match = block.match(new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`));
-    assert.ok(match, name);
-    return match[1];
-  };
-
-  const luminance = (hex) => {
-    const [r, g, b] = [1, 3, 5]
-      .map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255)
-      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-
-  const contrast = (a, b) => {
-    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (high + 0.05) / (low + 0.05);
-  };
-
-  it('computes contrast correctly', () => {
-    assert.equal(contrast('#000000', '#FFFFFF'), 21);
-    assert.equal(contrast('#FFFFFF', '#FFFFFF'), 1);
-  });
-
-  for (const [scheme, block] of [
-    ['light', light],
-    ['dark', dark],
-  ]) {
-    for (const name of ['text', 'secondary', 'link']) {
-      it(`${scheme}: ${name} on the background is at least 4.5:1`, () => {
-        const ratio = contrast(token(block, name), token(block, 'background'));
-        assert.ok(ratio >= 4.5, `${ratio}`);
-      });
-    }
-  }
-
-  for (const [scheme, block] of [
-    ['light', light],
-    ['dark', dark],
-  ]) {
-    for (const name of ['text', 'secondary', 'link']) {
-      it(`${scheme}: ${name} on the privacy note is at least 4.5:1`, () => {
-        const ratio = contrast(token(block, name), token(block, 'tint'));
-        assert.ok(ratio >= 4.5, `${ratio}`);
-      });
-    }
-    for (const name of ['coral', 'green', 'blue']) {
-      it(`${scheme}: the ${name} accent stands out from the background at least 3:1`, () => {
-        // The accents are the same in dark mode.
-        assert.ok(!block.includes(`--${name}:`) || scheme === 'light');
-        const ratio = contrast(token(light, name), token(block, 'background'));
-        assert.ok(ratio >= 3, `${ratio}`);
-      });
-    }
-  }
-
-  it('white on the accents would be below 4.5:1, so no text is written in or on them', () => {
-    for (const name of ['coral', 'green', 'blue']) {
-      assert.ok(contrast('#FFFFFF', token(light, name)) < 4.5, name);
-    }
-    const uses = [...css.matchAll(/([\w-]+):\s*([^;]*var\(--(?:coral|green|blue|accent)\)[^;]*);/g)];
-    assert.ok(uses.length >= 5);
-    for (const [, property, value] of uses) {
-      assert.match(property, /^(border(-\w+)*|--accent)$/, `${property}: ${value}`);
-    }
-  });
-
-  it('has exactly the colors of the design', () => {
-    assert.deepEqual(
-      { b: token(light, 'background'), t: token(light, 'text'), s: token(light, 'secondary'), l: token(light, 'link') },
-      { b: '#FFFFFF', t: '#1C1C1E', s: '#5B5B60', l: '#2F3A48' },
-    );
-    assert.deepEqual(
-      { b: token(dark, 'background'), t: token(dark, 'text'), s: token(dark, 'secondary'), l: token(dark, 'link') },
-      { b: '#000000', t: '#F2F2F7', s: '#A1A1A6', l: '#C9D3DE' },
-    );
-    assert.deepEqual(
-      { coral: token(light, 'coral'), green: token(light, 'green'), blue: token(light, 'blue') },
-      { coral: '#E5534B', green: '#2FA874', blue: '#2F86E8' },
-    );
-    assert.deepEqual(
-      { light: token(light, 'tint'), dark: token(dark, 'tint') },
-      { light: '#EEF7F2', dark: '#0E1F17' },
-    );
-    assert.equal(new Set(css.match(/#[0-9A-Fa-f]{3,8}\b/g)).size, 13);
+  it('styles.css uses the tokens of qts.css and no colours of its own', () => {
+    assert.ok(!/#[0-9A-Fa-f]{3,8}\b|rgba?\(|hsla?\(/.test(css));
+    assert.ok(css.includes('var(--'));
     assert.ok(!/purple|violet|indigo|lavender/i.test(css));
   });
 
@@ -593,49 +523,17 @@ describe('styles', () => {
     assert.ok(!/\b\d+px\b/.test(css));
   });
 
-  it('has the layout of the design, and long addresses cannot overflow', () => {
-    assert.ok(css.includes('max-width: 42rem'));
-    assert.ok(css.includes('padding: 0 1rem'));
-    assert.ok(css.includes('line-height: 1.6'));
-    assert.ok(css.includes('overflow-wrap: anywhere'));
-    assert.ok(css.includes('text-decoration: underline'));
+  it('nothing in it can scroll sideways or set a fixed width', () => {
+    assert.ok(!/overflow-x|overflow:\s*(auto|scroll)/.test(css));
+    assert.ok(!/(^|[^-])width:\s*[\d.]+(px|rem|em|vw)/m.test(css));
   });
 
-  it('nothing is wider than a 320 px screen, except inside the row that scrolls on its own', () => {
-    assert.match(css, /\nimg \{\n  max-width: 100%;\n  height: auto;\n\}/);
-    assert.match(css, /\.shots \{[^}]*overflow-x: auto;[^}]*\}/);
-    // The row reaches into the body padding, never past it.
-    assert.match(css, /\.shots \{[^}]*margin: 2\.5rem -1rem;[^}]*\}/);
-    assert.ok(css.includes('padding: 0 1rem;'));
-    assert.ok(css.includes('minmax(min(12rem, 100%), 1fr)'));
-    // No fixed widths: the images take theirs from their attributes, and shrink.
-    assert.ok(!/(^|[^-])width:\s*[\d.]+(rem|em|vw)/m.test(css));
-    for (const path of ['index.html', 'tr/index.html']) {
-      for (const [img] of site.get(path).matchAll(/<img [^>]*>/g)) {
-        const width = Number(img.match(/ width="(\d+)"/)[1]);
-        const scrolls = /img\/(en|tr)\/shot-/.test(img);
-        // 288 is 320 less the body padding.
-        assert.ok(scrolls || width <= 288, img);
-      }
+  it('every page loads qts.css first, then styles.css', () => {
+    for (const path of [...PAGES, '404.html']) {
+      const html = site.get(path);
+      const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(([, href]) => href.split('/').at(-1));
+      assert.deepEqual(sheets, ['qts.css', 'styles.css'], path);
     }
-  });
-
-  it('the screenshots scroll with snap points on narrow screens, and sit in 3 columns on wide ones', () => {
-    assert.match(css, /\.shots \{[^}]*scroll-snap-type: x mandatory;/);
-    assert.match(css, /\.shots li \{[^}]*scroll-snap-align: start;/);
-    assert.match(
-      css,
-      /@media \(min-width: 44rem\) \{\s*\.shots \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/,
-    );
-  });
-
-  it('rounds the app icon by 22.5%, and keeps clear space of a quarter badge height', () => {
-    assert.match(css, /\.app-icon \{[^}]*border-radius: 22\.5%;/);
-    assert.match(css, /\.store-badge \{[^}]*padding: 0\.75rem;/);
-  });
-
-  it('puts the store badges side by side, centred, wrapping on narrow screens', () => {
-    assert.match(css, /\.store \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*justify-content: center;[^}]*align-items: center;/);
   });
 });
 
@@ -658,7 +556,7 @@ describe('the repository', () => {
     const texts = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8', withFileTypes: false })
       .filter((name) => /\.(html|css)$/.test(name))
       .map((name) => readFileSync(join(ROOT, 'src', name), 'utf8'));
-    assert.equal(texts.length, 15);
+    assert.equal(texts.length, 16);
     for (const text of texts) {
       assert.ok(!text.includes('app.onandoff@gmail.com'));
       assert.ok(!text.includes(VALID.name));
@@ -689,63 +587,67 @@ const attributes = (tag) =>
 
 const images = (html) => [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => attributes(tag));
 
-const mainOf = (html) => html.slice(html.indexOf('<main>'), html.indexOf('</main>'));
+const mainOf = (html) => html.slice(html.indexOf('<main id="main">'), html.indexOf('</main>'));
 
 const HOME = {
   en: {
     path: 'index.html',
-    tagline: 'Rotation calendar for iPhone and Android',
-    lead: 'Set your rotation once and see every work day and day off for years ahead.',
+    name: 'On & Off',
+    h1: 'Your shifts, with the hours.',
+    lead: 'On & Off is a shift work calendar. Set your rotation once and see every shift, its hours and your days off for years ahead.',
     availability: 'Coming soon to the App Store',
-    iconAlt: 'On & Off app icon',
+    featuresHeading: 'What it does',
     features: [
-      [
-        'Ready-made rotations',
-        '24/48, 24/72, 12/24–12/48, 2-2-3, 4/4, 7/7, 14/14 or your own pattern.',
-      ],
-      [
-        'Every day at a glance',
-        'Month and year views, single-day changes, notes and a shareable month image.',
-      ],
-      [
-        'On & Off Pro',
-        'One-time purchase: home screen widget and up to 4 calendars. Family Sharing included on the App Store.',
-      ],
+      ['15 ready-made rotations', '24/48, 12/24–12/48, 2-2-3, 4/4, early/late, 3-shift, Continental 2-2-2 — or your own pattern.'],
+      ['Shift times and hour totals', 'Start and end times, night shifts included. Hours added up for every week and month.'],
+      ['Today at a glance', "Today's shift, its hours and your next day off, right at the top."],
+      ['Change days your way', 'One day, a few painted days or a whole date range. Your rotation stays intact.'],
+      ['Week numbers and year view', 'Plan holidays and long weekends ahead.'],
+      ['Private by design', 'No account, no ads. Works offline; your data stays on your phone.'],
     ],
-    shots: ["Month view with today's shift", 'Ready-made rotations', 'Day details with a note'],
-    privacy: ['Private by design', 'No account, no ads, no tracking. Your data stays on your phone.'],
-    privacyLink: ['Privacy Policy', 'privacy/'],
+    screensHeading: 'A look inside the app',
+    screens: [
+      ['01-month', 'Every shift, with its hours', 'Month view of December 2026: early, late and overnight shifts and days off, today’s shift at the top and 176 hours this month.'],
+      ['02-hours', 'Hours added up for you', 'Hours in December: 176 hours in 22 shifts, by shift type and by week.'],
+      ['05-templates', '15 ready-made rotations', 'Choosing a rotation: ready-made patterns such as 24/48, 24/72, 12/24 – 12/48 and 2-2-3.'],
+    ],
+    pro: "One-time purchase, no subscription. Home Screen widget with today's shift and hours, and up to 4 calendars to follow a partner's or a second job's rotation.",
+    more: 'More about On & Off',
+    pills: [['Privacy', 'privacy/'], ['Terms', 'terms/'], ['Support', 'support/']],
     badgeAlt: 'Download on the App Store',
     playBadgeAlt: 'Get it on Google Play',
     playBadgeSize: ['186', '72'],
+    playCssHeight: '71.43',
     locale: 'en_US',
   },
   tr: {
     path: 'tr/index.html',
-    tagline: 'iPhone ve Android için vardiya takvimi',
-    lead: 'Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.',
+    name: 'On & Off',
+    h1: 'Vardiyan, saatleriyle.',
+    lead: 'On & Off bir vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.',
     availability: "Yakında App Store'da",
-    iconAlt: 'On & Off uygulama ikonu',
+    featuresHeading: 'Neler yapar',
     features: [
-      ['Hazır düzenler', '24/48, 24/72, 12/24–12/48, 2-2-3, 4/4, 7/7, 14/14 ya da kendi düzenin.'],
-      [
-        'Her gün bir bakışta',
-        'Ay ve yıl görünümü, tek gün değişiklikleri, notlar ve paylaşılabilir ay görseli.',
-      ],
-      [
-        'On & Off Pro',
-        "Tek seferlik satın alma: ana ekran widget'ı ve 4 takvime kadar. App Store'da Aile Paylaşımı dahil.",
-      ],
+      ['15 hazır düzen', "24/48, 12/24–12/48, 2-2-3, 4/4, sabah/akşam, 3'lü vardiya, Kontinental 2-2-2 — ya da kendi düzenin."],
+      ['Vardiya saatleri ve saat toplamı', 'Başlangıç ve bitiş saatleri, gece vardiyaları dahil. Her hafta ve ay için saat toplamı.'],
+      ['Bugün bir bakışta', 'Bugünkü vardiyan, saatleri ve sonraki iznin en üstte.'],
+      ['Günleri istediğin gibi değiştir', 'Tek bir gün, boyanan birkaç gün ya da bir tarih aralığı. Döngün bozulmaz.'],
+      ['Hafta numaraları ve yıl görünümü', 'Tatilleri ve uzun hafta sonlarını önceden planla.'],
+      ['Gizlilik önce gelir', 'Hesap yok, reklam yok. İnternetsiz çalışır; verilerin telefonunda kalır.'],
     ],
-    shots: ['Bugünkü vardiyayla ay görünümü', 'Hazır düzenler', 'Notlu gün detayı'],
-    privacy: [
-      'Gizlilik önce gelir',
-      'Hesap yok, reklam yok, takip yok. Verilerin telefonunda kalır.',
+    screensHeading: 'Uygulamaya bir bakış',
+    screens: [
+      ['01-month', 'Her vardiya, saatleriyle', 'Aralık 2026 ay görünümü: sabah, akşam ve gece vardiyaları ile izin günleri; üstte bugünün vardiyası, bu ay 176 saat.'],
+      ['02-hours', 'Saatlerin hazır toplanmış', 'Aralık ayındaki saatler: 22 vardiyada 176 saat, vardiya türüne ve haftaya göre.'],
+      ['05-templates', '15 hazır düzen', 'Döngü seçimi: 24/48, 24/72, 12/24 – 12/48 ve 2-2-3 gibi hazır düzenler.'],
     ],
-    privacyLink: ['Gizlilik Politikası', 'tr/privacy/'],
+    pro: "Tek seferlik satın alma, abonelik yok. Bugünkü vardiyanı ve saatlerini gösteren ana ekran widget'ı ve eşinin ya da ikinci işinin vardiyasını takip etmek için 4 takvime kadar.",
+    more: 'On & Off hakkında',
+    pills: [['Gizlilik', 'tr/privacy/'], ['Şartlar', 'tr/terms/'], ['Destek', 'tr/support/']],
     badgeAlt: "App Store'dan indirin",
     playBadgeAlt: "Google Play'den indirin",
     playBadgeSize: ['163', '63'],
+    playCssHeight: '62.5',
     locale: 'tr_TR',
   },
 };
@@ -776,38 +678,43 @@ const collect = () => {
   const warnings = [];
   return { warnings, warn: (warning) => warnings.push(warning) };
 };
+// The hero stage of a home page's main.
+const heroOf = (main) => main.slice(main.indexOf('<section class="stage stage-hero"'), main.indexOf('</section>'));
+const resolveImg = (path, src) => posix.normalize(posix.join(posix.dirname(path), src));
 
 describe('the home pages', () => {
   for (const [lang, text] of Object.entries(HOME)) {
     const html = site.get(text.path);
     const main = mainOf(html);
 
-    it(`${lang}: before launch, the hero has the name, tagline, lead and the availability line`, () => {
+    it(`${lang}: before launch, the hero has the name, h1, intro and the availability line`, () => {
       const before = prelaunchSite.get(text.path);
-      const beforeMain = mainOf(before);
-      assert.deepEqual(elements(beforeMain, 'h1'), ['On & Off']);
-      const hero = beforeMain.slice(0, beforeMain.indexOf('</section>'));
-      assert.deepEqual(elements(hero, 'p'), [text.tagline, text.lead, text.availability]);
+      const hero = heroOf(mainOf(before));
+      assert.deepEqual(elements(hero, 'h1'), [text.h1]);
+      assert.deepEqual(elements(hero, 'p'), [text.name, text.lead, text.availability]);
       assert.ok(hero.includes('<p class="availability">'));
       assert.ok(!before.includes('apps.apple.com'));
       assert.ok(!before.includes('play.google.com'));
       assert.ok(!before.includes('img/badges/'));
     });
 
-    it(`${lang}: as committed, the hero has the name, tagline, lead and both linked official badges`, () => {
-      assert.deepEqual(elements(main, 'h1'), ['On & Off']);
-      const hero = main.slice(0, main.indexOf('</section>'));
-      assert.deepEqual(elements(hero, 'p'), [text.tagline, text.lead, '']);
+    it(`${lang}: as committed, the hero has the name, h1, intro and both linked official badges`, () => {
+      const hero = heroOf(main);
+      assert.deepEqual(elements(main, 'h1'), [text.h1]);
+      assert.deepEqual(elements(hero, 'p'), [text.name, text.lead]);
+      assert.ok(hero.includes('<p class="stage-tagline stage-name">On &amp; Off</p>'));
+      assert.ok(hero.includes(`<h1 class="stage-title" id="hero-heading">${escapeHtml(text.h1)}</h1>`));
       assert.ok(!hero.includes('class="availability"'));
       const link = hero.match(
-        /<p class="store"><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><\/p>/,
+        /<div class="store-area"><div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="([^"]+)">(<img [^>]+>)<\/a><a class="play-badge" style="[^"]+" href="([^"]+)">(<img [^>]+>)<\/a><\/div><\/div>/,
       );
       assert.ok(link, lang);
       assert.equal(link[1], LIVE_URL);
       const badge = attributes(link[2]);
       assert.equal(badge.alt, text.badgeAlt);
-      assert.ok(Number(badge.height) >= 40, badge.height);
-      const target = posix.normalize(posix.join(posix.dirname(text.path), badge.src));
+      assert.equal(badge.height, '48');
+      assert.equal(badge.style, 'height:48px');
+      const target = resolveImg(text.path, badge.src);
       assert.equal(target, `img/badges/app-store-${lang}.svg`);
       const svg = readFileSync(join(ROOT, 'src', target), 'utf8');
       assert.equal(badge.width, String(badgeWidth(svg)));
@@ -816,64 +723,71 @@ describe('the home pages', () => {
       const play = attributes(link[4]);
       assert.equal(play.alt, text.playBadgeAlt);
       assert.deepEqual([play.width, play.height], text.playBadgeSize);
-      const playTarget = posix.normalize(posix.join(posix.dirname(text.path), play.src));
+      assert.equal(play.style, `height:${text.playCssHeight}px`);
+      const playTarget = resolveImg(text.path, play.src);
       assert.equal(playTarget, `img/badges/google-play-${lang}.png`);
-      // The visible Google Play badge is as high as the App Store badge, or up to a pixel higher.
+      // The visible Google Play badge is as high as the App Store badge, to 1/100 px.
       const area = pngVisibleRows(readFileSync(join(ROOT, 'src', playTarget)));
-      const visible = (Number(play.height) * (area.bottom - area.top)) / area.height;
-      assert.ok(visible >= Number(badge.height) && visible < Number(badge.height) + 1, String(visible));
+      const visible = (Number(text.playCssHeight) * (area.bottom - area.top)) / area.height;
+      assert.ok(Math.abs(visible - 48) < 0.01, String(visible));
     });
 
-    it(`${lang}: the icon is 120 by 120, with its alt text`, () => {
-      const [icon] = images(main);
+    it(`${lang}: the icon is the app's, decorative next to its name, and the hero screen is 01-month`, () => {
+      const [icon, ...rest] = images(heroOf(main));
+      const screen = rest.find(({ src }) => src.includes('/onandoff/'));
       assert.deepEqual(
-        {
-          src: posix.normalize(posix.join(posix.dirname(text.path), icon.src)),
-          width: icon.width,
-          height: icon.height,
-          alt: icon.alt,
-          class: icon.class,
-        },
-        { src: 'img/app-icon.png', width: '120', height: '120', alt: text.iconAlt, class: 'app-icon' },
+        { src: resolveImg(text.path, icon.src), width: icon.width, height: icon.height, alt: icon.alt, class: icon.class },
+        { src: 'img/app-icon.png', width: '88', height: '88', alt: '', class: 'app-icon stage-icon' },
       );
-      assert.equal(icon.loading, undefined);
+      assert.equal(resolveImg(text.path, screen.src), `img/onandoff/${lang}/01-month.png`);
+      assert.equal(screen.alt, '');
+      assert.equal(screen.loading, undefined);
+      assert.ok(heroOf(main).includes('<div class="stage-screen" aria-hidden="true">'));
     });
 
-    it(`${lang}: three features, each a heading and one line`, () => {
-      const features = [
-        ...main.matchAll(/<section class="feature [^"]+">([\s\S]*?)<\/section>/g),
-      ].map(([, inner]) => [...elements(inner, 'h2'), ...elements(inner, 'p')]);
+    it(`${lang}: "${text.featuresHeading}": six features, each a heading and one line`, () => {
+      const section = main.slice(main.indexOf('<section class="section features"'));
+      assert.equal(elements(section, 'h2')[0], text.featuresHeading);
+      const list = section.slice(section.indexOf('<ul class="feature-list">'), section.indexOf('</ul>'));
+      const features = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, inner]) => [...elements(inner, 'h3'), ...elements(inner, 'p')]);
       assert.deepEqual(features, text.features);
     });
 
-    it(`${lang}: three screenshots, lazy, 260 wide, with alt texts`, () => {
-      const shots = images(main).filter(({ src }) => src.includes('/shot-'));
-      assert.deepEqual(
-        shots.map(({ alt }) => alt),
-        text.shots,
-      );
-      shots.forEach((shot, index) => {
-        assert.equal(
-          posix.normalize(posix.join(posix.dirname(text.path), shot.src)),
-          `img/${lang}/shot-${index + 1}.png`,
-        );
-        assert.equal(shot.width, '260');
-        assert.equal(shot.height, '564');
-        assert.equal(shot.loading, 'lazy');
-        assert.equal(shot.decoding, 'async');
+    it(`${lang}: the showcase: three screens in order, with captions and alt texts, lazy`, () => {
+      const section = main.slice(main.indexOf('<section class="section screens"'));
+      assert.ok(section.includes(`<h2 id="screens-heading" class="section-title">${text.screensHeading}</h2>`));
+      assert.ok(section.includes('<ul class="showcase" role="list" aria-labelledby="screens-heading">'));
+      const list = section.slice(section.indexOf('<ul class="showcase"'), section.indexOf('</ul>'));
+      const figures = [...list.matchAll(/<li><figure>(<img [^>]+>)<figcaption>([^<]+)<\/figcaption><\/figure><\/li>/g)];
+      assert.equal(figures.length, 3);
+      figures.forEach(([, img, caption], index) => {
+        const [file, expectedCaption, alt] = text.screens[index];
+        const image = attributes(img);
+        assert.equal(resolveImg(text.path, image.src), `img/onandoff/${lang}/${file}.png`);
+        assert.equal(decode(caption), expectedCaption);
+        assert.equal(image.alt, alt);
+        assert.deepEqual([image.width, image.height, image.loading, image.decoding], ['540', '1102', 'lazy', 'async']);
       });
-      assert.ok(main.includes('<ul class="shots">'));
+      // The figures are not links and take no focus.
+      assert.ok(!/<a\b|tabindex/.test(list));
     });
 
-    it(`${lang}: the privacy note links to the privacy policy`, () => {
-      const note = main.slice(main.indexOf('<section class="privacy-note">'));
-      assert.deepEqual(elements(note, 'h2'), [text.privacy[0]]);
-      assert.deepEqual(elements(note, 'p'), [text.privacy[1], text.privacyLink[0]]);
-      const href = note.match(/<a href="([^"]+)">/)[1];
-      assert.equal(posix.normalize(posix.join(posix.dirname(text.path), href)), text.privacyLink[1]);
+    it(`${lang}: the Pro section, then the pill row, and nothing after it`, () => {
+      const pro = main.slice(main.indexOf('<section class="section pro"'));
+      assert.deepEqual(elements(pro, 'h2').slice(0, 1), ['On & Off Pro']);
+      assert.equal(elements(pro, 'p')[0], text.pro);
+      const nav = main.slice(main.indexOf('<nav class="app-more"'));
+      assert.ok(nav.startsWith(`<nav class="app-more" aria-label="${escapeHtml(text.more)}">`));
+      const pills = [...nav.matchAll(/<li><a class="pill" href="([^"]+)">([^<]+)<\/a><\/li>/g)].map(([, href, label]) => [
+        decode(label),
+        resolveImg(text.path, href),
+      ]);
+      assert.deepEqual(pills, text.pills);
+      assert.ok(main.indexOf('<section class="section pro"') < main.indexOf('<nav class="app-more"'));
+      assert.match(nav, /^<nav class="app-more"[\s\S]*?<\/nav>\s*<\/div>\s*$/);
     });
 
-    it(`${lang}: has Open Graph and Twitter tags, with the lead and the first screenshot`, () => {
+    it(`${lang}: has Open Graph and Twitter tags, with the intro and the hero screen`, () => {
       const meta = Object.fromEntries(
         [...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[\w:]+)" content="([^"]*)">/g)].map(
           ([, key, value]) => [key, decode(value)],
@@ -883,17 +797,17 @@ describe('the home pages', () => {
         'og:type': 'website',
         'og:title': 'On & Off',
         'og:description': text.lead,
-        'og:image': `https://aykutacarer.github.io/onandoff-site/img/${lang}/shot-1.png`,
+        'og:image': `https://aykutacarer.github.io/onandoff-site/img/onandoff/${lang}/01-month.png`,
         'og:locale': text.locale,
         'twitter:card': 'summary_large_image',
       });
       assert.equal(LEAD[lang], text.lead);
-      assert.ok(site.has(`img/${lang}/shot-1.png`));
+      assert.ok(site.has(`img/onandoff/${lang}/01-month.png`));
     });
 
-    it(`${lang}: the description is the tagline and the lead`, () => {
+    it(`${lang}: the description is the intro`, () => {
       const description = decode(html.match(/<meta name="description" content="([^"]+)">/)[1]);
-      assert.equal(description, `${text.tagline}. ${text.lead}`);
+      assert.equal(description, text.lead);
     });
   }
 
@@ -901,7 +815,7 @@ describe('the home pages', () => {
     for (const path of ['index.html', 'tr/index.html']) {
       const main = mainOf(site.get(path));
       assert.ok(!main.includes('impressum/'), path);
-      assert.ok(!main.includes('support/'), path);
+      assert.ok(!main.includes('privacy-note'), path);
     }
   });
 
@@ -926,7 +840,7 @@ describe('the App Store badge', () => {
     assert.ok(html.get('index.html').includes('<p class="availability">Coming soon to the App Store</p>'));
     assert.ok(html.get('tr/index.html').includes('<p class="availability">Yakında App Store&#39;da</p>'));
     for (const path of ['index.html', 'tr/index.html']) {
-      assert.ok(!html.get(path).includes('store-badge'), path);
+      assert.ok(!html.get(path).includes('app-store-badge'), path);
     }
     assert.deepEqual(warnings, []);
   });
@@ -937,7 +851,7 @@ describe('the App Store badge', () => {
     for (const [lang, text] of Object.entries(HOME)) {
       const page = html.get(text.path);
       const link = page.match(
-        /<p class="store"><a class="store-badge" href="([^"]+)">(<img [^>]+>)<\/a><\/p>/,
+        /<div class="store-badges"><a class="app-store-badge" style="padding:12px;margin-left:-12px" href="([^"]+)">(<img [^>]+>)<\/a><\/div>/,
       );
       assert.ok(link, lang);
       assert.equal(link[1], APP_STORE_URL);
@@ -961,7 +875,7 @@ describe('the App Store badge', () => {
   it('a missing badge: the availability line for that language only, and a warning', () => {
     const { warnings, warn } = collect();
     const html = renderSite(VALID, { config: launched, images: withBadges('en'), warn });
-    assert.ok(html.get('index.html').includes('class="store-badge"'));
+    assert.ok(html.get('index.html').includes('class="app-store-badge"'));
     assert.ok(html.get('tr/index.html').includes('<p class="availability">'));
     assert.ok(!html.get('tr/index.html').includes('apps.apple.com'));
     assert.equal(warnings.length, 1);
@@ -974,7 +888,7 @@ describe('the App Store badge', () => {
     all.set(CONFIG.badges.en, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'));
     const html = renderSite(VALID, { config: launched, images: all, warn });
     assert.ok(html.get('index.html').includes('<p class="availability">'));
-    assert.ok(html.get('tr/index.html').includes('class="store-badge"'));
+    assert.ok(html.get('tr/index.html').includes('class="app-store-badge"'));
     assert.match(warnings.join(' '), /app-store-en\.svg has no size/);
   });
 
@@ -1176,15 +1090,25 @@ describe('images', () => {
     }
   });
 
-  it('the width and height of each screenshot keep the proportions of its file', () => {
+  it('the width and height of each screen are those of its file (540 wide, 2x the 240 px it is shown at)', () => {
+    let count = 0;
     for (const path of ['index.html', 'tr/index.html']) {
-      for (const shot of images(site.get(path)).filter(({ src }) => src.includes('/shot-'))) {
+      for (const shot of images(site.get(path)).filter(({ src }) => src.includes('/onandoff/'))) {
         const bytes = site.get(posix.normalize(posix.join(posix.dirname(path), shot.src)));
-        const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
-        assert.equal(Number(shot.height), Math.round((Number(shot.width) * height) / width), shot.src);
-        // Sharp on 2x screens: the file is at least twice the shown width.
-        assert.ok(width >= 2 * Number(shot.width), shot.src);
+        assert.deepEqual([Number(shot.width), Number(shot.height)], [bytes.readUInt32BE(16), bytes.readUInt32BE(20)], shot.src);
+        assert.ok(bytes.readUInt32BE(16) >= 2 * 240, shot.src);
+        count += 1;
       }
+    }
+    assert.equal(count, 8);
+  });
+
+  it('the v1.1 screens are the studio files, byte for byte (when the studio repository is next to this one)', (t) => {
+    const studio = join(ROOT, '..', 'aykutacarer.github.io', 'src', 'img', 'onandoff');
+    if (!existsSync(studio)) return t.skip('../aykutacarer.github.io is not here');
+    for (const path of IMAGES.filter((image) => image.startsWith('img/onandoff/'))) {
+      const file = path.slice('img/onandoff/'.length);
+      assert.ok(readFileSync(join(studio, file)).equals(site.get(path)), path);
     }
   });
 
@@ -1202,9 +1126,18 @@ describe('images', () => {
       }
     });
 
-    it(`${path}: every image has alt text, width and height`, () => {
+    it(`${path}: every image has alt text, width and height; only decoration has an empty one`, () => {
+      const decorative = ['site-mark', 'footer-mark', 'app-icon stage-icon'];
       for (const image of images(html)) {
-        assert.ok(image.alt !== undefined && image.alt.trim() !== '', image.src);
+        assert.ok(image.alt !== undefined, image.src);
+        if (image.alt === '') {
+          // The studio's mark next to its name, the app icon next to its name, the hero's screen
+          // (repeated with its alt text in the showcase).
+          const heroScreen = html.includes(`<div class="stage-screen" aria-hidden="true"><img src="${image.src}"`);
+          assert.ok(decorative.includes(image.class) || heroScreen, image.src);
+        } else {
+          assert.ok(image.alt.trim() !== '', image.src);
+        }
         assert.match(image.width ?? '', /^\d+$/, image.src);
         assert.match(image.height ?? '', /^\d+$/, image.src);
       }
@@ -1214,10 +1147,10 @@ describe('images', () => {
       assert.match(html, /<link rel="icon" type="image\/png" href="[^"]*img\/app-icon\.png">/);
       assert.match(html, /<link rel="apple-touch-icon" href="[^"]*img\/app-icon\.png">/);
       assert.ok(
-        html.includes('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">'),
+        html.includes('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF8F3">'),
       );
       assert.ok(
-        html.includes('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">'),
+        html.includes('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101A29">'),
       );
     });
   }
@@ -1248,6 +1181,17 @@ describe('external addresses', () => {
     [...html.matchAll(/(?:https?:)?\/\/[^\s"'<>)]+/g)].map(([url]) => url);
 
   const STORE_HOSTS = ['apps.apple.com', 'play.google.com'];
+  // The studio's header and footer: its home, the other app, its profiles. Links only, on every page.
+  const CHROME_URLS = [
+    'https://aykutacarer.github.io/',
+    'https://aykutacarer.github.io/tr/',
+    'https://aykutacarer.github.io/breastfeed-button/',
+    'https://aykutacarer.github.io/tr/breastfeed-button/',
+    'https://www.instagram.com/quiettapstudio/',
+    'https://www.tiktok.com/@quiet.tap.studio',
+    'https://x.com/quiettapstudio',
+    'https://www.facebook.com/profile.php?id=61597666083852',
+  ];
 
   const check = (files, allowStores) => {
     let count = 0;
@@ -1258,6 +1202,10 @@ describe('external addresses', () => {
         count += 1;
         if (isHome && url.startsWith(SITE_URL)) {
           assert.ok(html.includes(`<meta property="og:image" content="${url}">`), `${path}: ${url}`);
+          continue;
+        }
+        if (CHROME_URLS.includes(decode(url))) {
+          assert.ok(html.includes(`href="${url}"`), `${path}: ${url}`);
           continue;
         }
         const { protocol, hostname } = new URL(url.startsWith('//') ? `https:${url}` : url);
@@ -1511,7 +1459,7 @@ describe('Android on the legal and support pages', () => {
 
   it('the home pages name Google only in the Play badge and its link', () => {
     for (const path of ['index.html', 'tr/index.html']) {
-      const html = site.get(path).replace(/<a class="store-badge" href="https:\/\/play\.google\.com[^>]*><img [^>]+><\/a>/, '');
+      const html = site.get(path).replace(/<a class="play-badge" [^>]*href="https:\/\/play\.google\.com[^>]*><img [^>]+><\/a>/, '');
       assert.ok(!/google/i.test(html), path);
     }
   });
@@ -1557,14 +1505,14 @@ describe('the Google Play badge', () => {
     for (const path of ['index.html', 'tr/index.html']) {
       assert.ok(!html.get(path).includes('play.google.com'), path);
       assert.ok(!html.get(path).includes('google-play-'), path);
-      assert.equal(html.get(path).match(/class="store-badge"/g).length, 1, path);
+      assert.equal(html.get(path).match(/class="(app-store|play)-badge"/g).length, 1, path);
     }
     assert.deepEqual(warnings, []);
   });
 
   it('as committed: the App Store badge first, then the Google Play badge, in one row', () => {
     for (const path of ['index.html', 'tr/index.html']) {
-      const store = site.get(path).match(/<p class="store">([\s\S]*?)<\/p>/)[1];
+      const store = site.get(path).match(/<div class="store-badges">([\s\S]*?)<\/div>/)[1];
       const hrefs = [...store.matchAll(/href="([^"]+)"/g)].map(([, href]) => decode(href));
       assert.deepEqual(hrefs, [LIVE_URL, LIVE_PLAY_URL], path);
     }
@@ -1575,13 +1523,11 @@ describe('the Google Play badge', () => {
     const html = renderSite(VALID, { config: playOnly, warn });
     for (const [lang, text] of Object.entries(HOME)) {
       const hero = mainOf(html.get(text.path)).split('</section>')[0];
-      assert.ok(
-        hero.includes(
-          `<p class="availability">${escapeHtml(text.availability)}</p><p class="store"><a class="store-badge" href="${escapeHtml(LIVE_PLAY_URL)}">`,
-        ),
-        lang,
-      );
-      assert.equal(hero.match(/class="store-badge"/g).length, 1, lang);
+      const area = hero.match(/<div class="store-area"><div class="store-badges">(<a class="play-badge" [^>]*>)<img [^>]+><\/a><\/div>(<p [^>]*>[^<]*<\/p>)<\/div>/);
+      assert.ok(area, lang);
+      assert.ok(area[1].includes(`href="${escapeHtml(LIVE_PLAY_URL)}"`), lang);
+      assert.equal(area[2], `<p class="availability">${escapeHtml(text.availability)}</p>`);
+      assert.equal(hero.match(/class="(app-store|play)-badge"/g).length, 1, lang);
     }
     assert.deepEqual(warnings, []);
   });

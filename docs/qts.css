@@ -1,0 +1,1429 @@
+/*! qts-design 1.5.0 — Quiet Tap Studio design system (direction B, "On your phone").
+   Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
+   Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
+   a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
+   to this file in fonts/figtree/.
+
+   Changelog
+   1.5.0  Showcase: three equal, upright screens with a gap of clamp(16px, 3vw, 32px), top-aligned,
+          never touching (max 240 px wide on landing pages, 200 px on home stages); hover lift for
+          fine pointers (the hovered screen to 110 % and forward, the others to 96 % and 60 %
+          opacity via :has(), 220 ms ease-out, instant with reduced motion). Removed the larger
+          middle screen and the overlap. New token --shadow-screen-lift.
+   1.4.0  Showcase (.showcase): three screens, static, never scrolling sideways, on app landing
+          pages (with captions) and home stages (without); replaces the screenshot strip
+          (.shot-strip) and the stage's screen list (.stage-shots).
+   1.3.0  App landing page: hero, features, "A look inside the app", notices, then a row of pill
+          links (.app-more, .pill-links, .pill) to the app's legal and help pages; no sub-navigation
+          and no privacy callout there. The sub-navigation is for the sub-pages only, without the
+          app name and icon, as compact pills (current page bold and filled).
+   1.2.0  Footer links without underline (underlined on hover and keyboard focus); no store notices
+          in the footer (the trademark lines belong on the legal page); "Back to top" is a floating,
+          translucent arrow button (.to-top) shown after one screen of scrolling where CSS
+          scroll-driven animations exist; both store badges drawn at the same height (the build sets
+          each badge image's height inline); .prose h3.
+   1.1.0  Accent sets per app in this file ([data-app]), with --app-edge (the stage's top border in
+          dark mode); Breastfeed Button pink, On & Off teal stage. Hero and section backgrounds
+          (--bg-hero, --bg-section) and the ring motif (--ring-opacity). Footer: icon-only social
+          links, the contact link as a word, no language list, "Back to top". Google Play badge as
+          high as the App Store badge. Removed: --warm, the large social buttons, the footer list of
+          languages.
+   1.0.0  First version. */
+
+/* ---------- Fonts ---------- */
+
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/figtree/Figtree_400Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/figtree/Figtree_600SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/figtree/Figtree_700Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
+
+:root {
+  color-scheme: light dark;
+
+  /* Brand: navy #1B2A44, teal #5FB3A3, cream #F2EBE1. Teal is too light for text on the light page:
+     rings and marks only there. */
+  --bg: #FBF8F3;
+  --surface: #FFFFFF;
+  --text: #1B2A44;
+  --muted: #4E586A;
+  --line: #E4DDD2;
+  --line-strong: #7F8691;
+  --link: #1B2A44;
+  --focus: #1B2A44;
+  --teal: #5FB3A3;
+  --placeholder-bg: #EFE8DD;
+
+  /* Backgrounds of the studio home's sections: the hero on cream, the apps on white; the rings of
+     the hero at this opacity keep text above them at AA. */
+  --bg-hero: #F7F3EC;
+  --bg-section: #FFFFFF;
+  --ring-opacity: 0.3;
+
+  /* The app's own colour. The studio's defaults; an app page overrides all three.
+     --app-accent: buttons, marks, sub-headings (text on --bg and --surface: 4.5:1 or more).
+     --app-accent-ink: text on --app-accent.
+     --app-tint: panels (stage, contents list, "In short"); --text and --muted on it: 4.5:1 or more.
+     --app-edge: the stage's top border (dark mode: the stage sits on a surface, the edge marks it).
+     Accent-coloured text is never set on the tint. */
+  --app-accent: #1B2A44;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #DFEEE9;
+  --app-edge: transparent;
+
+  /* The navy band: callouts, "How we build" and the footer */
+  --band: #1B2A44;
+  --band-text: #F2EBE1;
+  --band-muted: #C7D0DC;
+  --band-accent: #5FB3A3;
+  --band-line: #3A4A64;
+
+  --shadow: rgba(27, 42, 68, 0.35);
+  --screen-edge: rgba(27, 42, 68, 0.1);
+
+  /* Type: Figtree, one family; weights 400, 600, 700 */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Figtree", var(--font-ui);
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-display: clamp(2.5rem, 1.6rem + 3.5vw, 4rem);
+  --text-section: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --leading: 1.6;
+  --leading-tight: 1.1;
+
+  /* Space (4 px steps) */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+  --s9: 6rem;
+
+  /* Shape */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-stage: clamp(1.75rem, 4vw, 2.75rem);
+  --radius-pill: 999rem;
+  --radius-icon: 22.5%;
+  --radius-screen: clamp(12px, 2.4vw, 22px);
+
+  /* Shadows: navy-tinted, only under screens and icons */
+  --shadow-screen: 0 0 0 1px var(--screen-edge), 0 22px 40px -24px var(--shadow);
+  --shadow-screen-lift: 0 0 0 1px var(--screen-edge), 0 32px 56px -26px var(--shadow);
+  --shadow-icon: 0 14px 28px -14px var(--shadow);
+
+  /* Layout */
+  --frame: 76rem;
+  --measure: 68ch;
+  --target: 2.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101A29;
+    --surface: #172334;
+    --text: #EEF1F5;
+    --muted: #AEB8C6;
+    --line: #26344A;
+    --line-strong: #6B7686;
+    --link: #EEF1F5;
+    --focus: #EEF1F5;
+    --placeholder-bg: #243042;
+    --bg-hero: #101A29;
+    --bg-section: #101A29;
+    --ring-opacity: 0.22;
+    --app-accent: #5FB3A3;
+    --app-accent-ink: #0F1E2C;
+    --app-tint: #12303A;
+    --band: #1B2A44;
+    --band-text: #F2EBE1;
+    --band-muted: #B9C4D2;
+    --band-accent: #5FB3A3;
+    --band-line: #3A4A64;
+    --shadow: rgba(0, 0, 0, 0.55);
+    --screen-edge: rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* ---------- Accent sets, one per app ---------- */
+
+/* Breastfeed Button: pink. Light: white page, pink panels, warm dark text. Dark: the shell's navy,
+   stages on the surface with a pink top edge. No brown, no beige. */
+[data-app="breastfeed-button"] {
+  --bg: #FFFFFF;
+  --text: #2B2124;
+  --muted: #6E5F63;
+  --line: #EAD9DF;
+  --link: #A8436A;
+  --app-accent: #A8436A;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #F7E6EC;
+  --app-edge: transparent;
+  color: var(--text);
+}
+
+/* On & Off: graphite accent, teal stage. */
+[data-app="onandoff"] {
+  --app-accent: #2F3A48;
+  --app-accent-ink: #FFFFFF;
+  --app-tint: #E3F2EE;
+  --app-edge: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-app="breastfeed-button"] {
+    --bg: #101A29;
+    --text: #EEF1F5;
+    --muted: #AEB8C6;
+    --line: #26344A;
+    --link: #E58AAE;
+    --app-accent: #E58AAE;
+    --app-accent-ink: #101A29;
+    --app-tint: #172334;
+    --app-edge: #E58AAE;
+  }
+
+  [data-app="onandoff"] {
+    --app-accent: #C9D3DE;
+    --app-accent-ink: #101A29;
+    --app-tint: #172334;
+    --app-edge: #5FB3A3;
+  }
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: var(--leading);
+  overflow-wrap: break-word;
+}
+
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 var(--s4);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 0.125rem;
+}
+
+:focus-visible {
+  outline: 0.1875rem solid var(--focus);
+  outline-offset: 0.1875rem;
+  border-radius: 0.25rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  z-index: 10;
+  padding: var(--s2) var(--s4);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ---------- Layout container ---------- */
+
+/* One frame for every page, the header and the footer. */
+.frame,
+.wrap {
+  max-width: var(--frame);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .frame,
+  .wrap {
+    padding: 0 var(--s6);
+  }
+}
+
+/* ---------- Header ---------- */
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+  padding-top: var(--s4);
+  padding-bottom: var(--s4);
+}
+
+.site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--target);
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.site-name:hover {
+  text-decoration: underline;
+}
+
+.site-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.lang-switch ul {
+  display: flex;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 44 px targets; the current language is underlined, not a link colour. */
+.lang-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.lang-switch a:hover {
+  color: var(--text);
+}
+
+.lang-switch a[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 0.125rem;
+  text-underline-offset: 0.35em;
+}
+
+/* ---------- Pill links: small rounded links in the app's accent ---------- */
+
+/* One row that wraps; used for the landing page's legal and help links (.app-more) and the
+   sub-navigation of an app's other pages. Each pill is a 44 px target. */
+.pill-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--s4);
+  border: 1px solid color-mix(in srgb, var(--app-accent) 40%, transparent);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.pill:hover,
+.pill:focus-visible {
+  border-color: var(--app-accent);
+  background: var(--app-tint);
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+}
+
+/* The current page: bold, filled and outlined in the accent (not colour alone). */
+.pill[aria-current="page"] {
+  border-color: var(--app-accent);
+  background: var(--app-tint);
+  font-weight: 700;
+}
+
+/* The landing page's last row. */
+.app-more {
+  margin-top: var(--s6);
+}
+
+/* ---------- App sub-navigation (sub-pages only): Overview · Privacy · Terms · Support ---------- */
+
+/* Compact pills: 36 px drawn, the hit area stretched to 44 px. No app name or icon (the page's
+   heading names the app; the landing page has no sub-navigation). */
+.app-subnav {
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-subnav .pill {
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0 var(--s3);
+}
+
+.app-subnav .pill::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+/* ---------- Footer: the navy band, full width ---------- */
+
+/* Four columns in one row from 960 px, two by two from 600 px, stacked below. */
+.site-footer {
+  margin-top: var(--s9);
+  background: var(--band);
+  color: var(--band-muted);
+  font-size: var(--text-sm);
+}
+
+.footer-inner {
+  padding-top: clamp(3rem, 6vw, 4.5rem);
+  padding-bottom: var(--s6);
+}
+
+/* Narrow screens: room under the last line for the floating "Back to top" button. */
+@media (max-width: 59.99rem) {
+  .footer-inner {
+    padding-bottom: calc(var(--target) + 2.5rem);
+  }
+}
+
+.footer-cols {
+  display: grid;
+  gap: var(--s6);
+}
+
+@media (min-width: 37.5rem) {
+  .footer-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s7) var(--s6);
+  }
+}
+
+@media (min-width: 60rem) {
+  .footer-cols {
+    /* The studio column holds the e-mail address, so it gets more room than the two lists. */
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.75fr) minmax(0, 1.15fr) minmax(0, 1.2fr);
+  }
+}
+
+.footer-col h2 {
+  margin: 0 0 var(--s2);
+  color: var(--band-accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.footer-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Footer links are navigation lists: no underline at rest, underlined on hover and keyboard focus.
+   (Links in running text elsewhere keep their underline.) */
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--band-text);
+  text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.2em;
+}
+
+.site-footer :focus-visible {
+  outline-color: var(--band-text);
+}
+
+.footer-name {
+  margin: 0;
+}
+
+.footer-name a {
+  gap: var(--s3);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.footer-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.footer-tagline {
+  margin: var(--s2) 0 var(--s1);
+  color: var(--band-text);
+  font-size: var(--text-md);
+}
+
+.run-by {
+  margin: 0;
+}
+
+/* The bottom bar: the copyright line. */
+.footer-bar {
+  margin-top: var(--s7);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--band-line);
+}
+
+.copyright {
+  margin: 0;
+}
+
+/* ---------- Back to top: a floating, translucent arrow button ---------- */
+
+/* A link to #top (the header). Round, 44 px, the page surface at 70 % with a blur behind it where
+   backdrop-filter exists (solid surface elsewhere), a hairline in the arrow's colour. */
+.to-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 18px -8px var(--shadow);
+  color: var(--text);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .to-top {
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+
+.to-top:hover {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.to-top:focus-visible {
+  outline-offset: 0.1875rem;
+  border-radius: 50%;
+}
+
+.to-top svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Shown once the page has scrolled about one screen, where CSS scroll-driven animations exist;
+   elsewhere always shown. Hidden, it cannot be focused either. */
+@supports (animation-timeline: scroll()) {
+  .to-top {
+    animation: to-top-in linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+
+  @keyframes to-top-in {
+    0%,
+    80% {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    100% {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+
+  /* Reduced motion: no fade, it simply appears. */
+  @media (prefers-reduced-motion: reduce) {
+    .to-top {
+      animation-name: to-top-show;
+      animation-duration: auto !important;
+    }
+
+    @keyframes to-top-show {
+      0%,
+      89.99% {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      90%,
+      100% {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+  }
+}
+
+/* ---------- Social links: the platforms' glyphs (Simple Icons, CC0), in currentColor ---------- */
+
+/* Icons only, one optical size, each in a 44 px target; the link carries the name. */
+.social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-left: calc((1.5rem - var(--target)) / 2);
+}
+
+.social-link {
+  justify-content: center;
+  width: var(--target);
+  min-height: var(--target);
+}
+
+.social-link svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+.social-link:hover svg {
+  opacity: 0.8;
+}
+
+/* ---------- Buttons ---------- */
+
+/* The one solid button of a stage, in the app's accent; its shape marks it as a control. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--s5);
+  background: var(--app-accent);
+  color: var(--app-accent-ink);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Store badges ---------- */
+
+.store-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.store-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+/* Official App Store and Google Play badges, unmodified. Padding (set per language by the build)
+   gives the clear space of a quarter of the badge height; the margin cancels it at the start edge
+   so the visible badge lines up with the text above. Nothing may sit inside that clear space. */
+.app-store-badge,
+.play-badge {
+  display: inline-block;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+}
+
+.app-store-badge img,
+.play-badge img {
+  display: block;
+  max-width: none;
+}
+
+/* Keep the exact proportions of the artwork; the width attribute is rounded. The build sets each
+   image's height inline (App Store 48 px; Google Play so that its visible artwork is 48 px too), as
+   the base rule img { height: auto } would otherwise draw the SVG at its own 40 px. */
+.app-store-badge img,
+.play-badge img {
+  width: auto;
+}
+
+.availability {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- Section heading ---------- */
+
+.section-title {
+  margin: 0 0 var(--s5);
+  font-size: var(--text-section);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.section {
+  margin-top: clamp(4rem, 9vw, 6.5rem);
+}
+
+/* ---------- App icon ---------- */
+
+.app-icon {
+  display: block;
+  flex: none;
+  border-radius: var(--radius-icon);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---------- Stage: an app on its tint, with its screens ---------- */
+
+.stage {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  background: var(--app-tint);
+  border-top: 4px solid var(--app-edge);
+  border-radius: var(--radius-stage);
+}
+
+.stage + .stage {
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+@media (min-width: 56rem) {
+  .stage {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 3.5rem;
+  }
+
+  /* Every second stage puts its screens first. */
+  .stage:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  }
+
+  .stage:nth-of-type(even) .showcase {
+    order: -1;
+  }
+}
+
+.stage-icon {
+  width: clamp(4.5rem, 3rem + 4vw, 6rem);
+  height: auto;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-icon);
+}
+
+.stage-title {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+/* The page's own h1 on an app's stage is larger. */
+h1.stage-title {
+  font-size: var(--text-display);
+  letter-spacing: -0.035em;
+}
+
+.stage-tagline {
+  margin: var(--s3) 0 0;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.stage-summary {
+  max-width: 34ch;
+  margin: var(--s3) 0 0;
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+  line-height: 1.5;
+}
+
+.stage-more {
+  margin: var(--s5) 0 0;
+}
+
+.stage .store-area {
+  margin-top: var(--s4);
+}
+
+.stage-screen img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-screen);
+  box-shadow: var(--shadow-screen);
+}
+
+/* An app page's own stage opens the page. */
+.stage-hero {
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+/* One screen beside the text (an app page's hero), over a ring in the app's accent. */
+.stage-screen {
+  position: relative;
+  justify-self: center;
+  width: min(62%, 16rem);
+  margin: var(--s4) 0 var(--s2);
+}
+
+.stage-screen::before {
+  content: "";
+  position: absolute;
+  inset: 8% -28%;
+  border: 2px solid var(--app-accent);
+  border-radius: 50%;
+  opacity: 0.35;
+}
+
+.stage-screen img {
+  position: relative;
+  transform: rotate(4deg);
+}
+
+@media (min-width: 56rem) {
+  .stage-hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+
+  .stage-screen {
+    justify-self: end;
+    width: min(100%, 17rem);
+    margin: 0 var(--s6) 0 0;
+  }
+}
+
+/* ---------- Feature list ---------- */
+
+.feature-list {
+  display: grid;
+  gap: var(--s6) var(--s7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 44rem) {
+  .feature-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .feature-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The brand's dot and ring, in the app's accent, before each feature. */
+.feature-list li::before {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: var(--s3);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--app-accent) 0 24%, transparent 25% 52%, var(--app-accent) 53% 64%, transparent 65%);
+}
+
+.feature-list h3 {
+  margin-bottom: var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.feature-list p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- Showcase: three equal screens with gaps; a hovered one lifts ---------- */
+
+/* Markup: ul.showcase > li > figure > img (+ figcaption on an app's landing page). The first screen
+   is the main one: in the middle from 480 px, large and centred above the other two below 480 px.
+   At rest the screens are equal, upright, top-aligned and never touch: the gap is wider than a
+   hovered screen grows (5 % of its width on each side), and the row is padded by that growth, so
+   nothing reaches past the showcase. No script; nothing scrolls sideways. */
+.showcase {
+  --shot-max: 15rem;
+  --showcase-gap: clamp(1rem, 3vw, 2rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--showcase-gap);
+  align-items: start;
+  margin: 0;
+  padding: calc(var(--shot-max) * 0.125) calc(var(--shot-max) * 0.05);
+  list-style: none;
+}
+
+/* On a home stage the screens are smaller. */
+.stage .showcase {
+  --shot-max: 12.5rem;
+}
+
+.showcase > li:first-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, var(--shot-max));
+}
+
+.showcase figure {
+  position: relative;
+  margin: 0;
+}
+
+.showcase img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-screen);
+  box-shadow: var(--shadow-screen);
+}
+
+.showcase figcaption {
+  margin-top: var(--s3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (min-width: 30rem) {
+  .showcase {
+    grid-template-columns: repeat(3, minmax(0, var(--shot-max)));
+    justify-content: center;
+  }
+
+  .showcase > li:first-child {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: stretch;
+    width: auto;
+  }
+
+  .showcase > li:nth-child(2) {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .showcase > li:nth-child(3) {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+/* Hover lift, for a mouse or trackpad only (touch screens keep the layout at rest), in the row
+   layout: the screen under the pointer grows to 110 % and comes forward with a deeper shadow; with
+   :has(), the other two step back to 96 % and 60 % opacity. Without :has() only the hovered screen
+   grows. Captions move with their figure. The figures are not links and take no focus. */
+@media (hover: hover) and (pointer: fine) and (min-width: 30rem) {
+  .showcase figure {
+    transition: transform 220ms ease-out, opacity 220ms ease-out;
+  }
+
+  .showcase figure:hover {
+    z-index: 1;
+    transform: scale(1.1);
+  }
+
+  .showcase figure:hover img {
+    box-shadow: var(--shadow-screen-lift);
+  }
+
+  .showcase:has(figure:hover) figure:not(:hover) {
+    transform: scale(0.96);
+    opacity: 0.6;
+  }
+}
+
+/* Reduced motion: the same change, at once. */
+@media (prefers-reduced-motion: reduce) {
+  .showcase figure {
+    transition: none;
+  }
+}
+
+/* ---------- Band: one navy section across the page ---------- */
+
+.band {
+  padding: clamp(3rem, 7vw, 5rem) 0;
+  background: var(--band);
+  color: var(--band-text);
+}
+
+/* ---------- Callouts ---------- */
+
+/* Strong: a navy panel for the page's key promise. */
+.callout {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: var(--band);
+  color: var(--band-text);
+  border-radius: var(--radius-stage);
+}
+
+.callout h2 {
+  margin-bottom: var(--s3);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.callout p {
+  max-width: 60ch;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.callout a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--band-text);
+  font-weight: 600;
+}
+
+.callout :focus-visible {
+  outline-color: var(--band-text);
+}
+
+/* Notice: an outlined panel for something to know (not medical advice, a draft). */
+.notice {
+  padding: var(--s5) clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+.notice h2 {
+  margin-bottom: var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.notice p {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+* + .callout,
+* + .notice {
+  margin-top: var(--s5);
+}
+
+/* ---------- Link row (an app's other pages) ---------- */
+
+.app-links {
+  margin-top: var(--s7);
+}
+
+.app-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+}
+
+/* ---------- Prose: legal texts and simple pages ---------- */
+
+.crumbs {
+  margin-top: var(--s5);
+  font-size: var(--text-sm);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.legal-head {
+  margin: clamp(1.5rem, 4vw, 3rem) 0 var(--s6);
+}
+
+.legal-head h1,
+.prose h1 {
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.legal-head h1 {
+  margin-bottom: var(--s3);
+}
+
+.prose h1 {
+  margin: clamp(1.5rem, 4vw, 3rem) 0 var(--s6);
+}
+
+/* The version and effective-date line. */
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+
+/* The table of contents sits at the top, on the app's tint, in two columns on wide screens. */
+.toc {
+  max-width: 56rem;
+  margin-bottom: var(--s7);
+  padding: var(--s5) clamp(1.25rem, 3vw, 2rem);
+  background: var(--app-tint);
+  border-radius: var(--radius-lg);
+}
+
+.toc h2 {
+  margin-bottom: var(--s2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .toc ul {
+    columns: 2;
+    column-gap: var(--s7);
+  }
+}
+
+.toc li {
+  break-inside: avoid;
+}
+
+.toc a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--s1) 0;
+  color: var(--text);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.toc a:hover {
+  text-decoration: underline;
+}
+
+.legal,
+.prose > * {
+  max-width: var(--measure);
+}
+
+.legal h2,
+.prose h2 {
+  margin: var(--s7) 0 var(--s3);
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  scroll-margin-top: var(--s5);
+}
+
+.prose h2 {
+  margin-top: var(--s6);
+  font-size: var(--text-xl);
+}
+
+.prose h3 {
+  margin: var(--s5) 0 var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Sub-headings (On iPhone, On Android) in the app's accent: 4.5:1 or more on the page. */
+.legal h3 {
+  margin: var(--s5) 0 var(--s2);
+  color: var(--app-accent);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  scroll-margin-top: var(--s5);
+}
+
+.legal > h2:first-child,
+.legal > .in-short:first-child {
+  margin-top: 0;
+}
+
+.legal strong {
+  font-weight: 700;
+}
+
+.legal ul,
+.legal ol,
+.prose ul,
+.prose ol {
+  padding-left: 1.25rem;
+}
+
+.legal li + li,
+.prose li + li {
+  margin-top: var(--s2);
+}
+
+/* A link row inside prose stays a row. */
+.prose .app-links ul {
+  padding-left: 0;
+}
+
+.prose .app-links li + li {
+  margin-top: 0;
+}
+
+.legal table,
+.prose table {
+  width: 100%;
+  margin: 0 0 var(--s5);
+  border-collapse: collapse;
+}
+
+.legal th,
+.legal td,
+.prose th,
+.prose td {
+  padding: var(--s2) var(--s3) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Definition list: a name, then what it is for. */
+.terms-list {
+  margin: 0 0 var(--s4);
+}
+
+.terms-list dt {
+  margin-top: var(--s3);
+  font-weight: 700;
+}
+
+.terms-list dd {
+  margin: 0;
+}
+
+/* "In short": the summary on the app's tint. */
+.in-short {
+  padding: var(--s5) clamp(1.25rem, 3vw, 2rem);
+  background: var(--app-tint);
+  border-radius: var(--radius-lg);
+}
+
+.in-short h2 {
+  margin: 0 0 var(--s2);
+  font-size: var(--text-md);
+}
+
+.in-short p {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.in-short p + p {
+  margin-top: var(--s3);
+}
+
+/* Links on a tint use the text colour. */
+.in-short a,
+.contact-box a {
+  color: var(--text);
+}
+
+.legal-notice {
+  margin-top: var(--s8);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.placeholder {
+  padding: 0 0.375rem;
+  background: var(--placeholder-bg);
+  border-radius: 0.25rem;
+  color: var(--muted);
+}
+
+.draft-note {
+  padding: var(--s3) var(--s4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- FAQ ---------- */
+
+.contact-box {
+  padding: var(--s4) var(--s5);
+  background: var(--app-tint);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+}
+
+/* Questions stay open: every answer is visible and every anchor lands on its text. */
+.faq {
+  margin-top: var(--s6);
+}
+
+.faq-item {
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--line);
+}
+
+.faq-item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.prose .faq h2,
+.faq h2 {
+  margin: 0 0 var(--s2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.faq p {
+  margin: 0;
+}
+
+/* ---------- 404 ---------- */
+
+.not-found p {
+  font-size: var(--text-lg);
+}

@@ -1,34 +1,64 @@
-<section class="hero">
-<img class="app-icon" src="{{root}}img/app-icon.png" width="120" height="120" alt="On &amp; Off uygulama ikonu">
-<h1>On &amp; Off</h1>
-<p class="tagline">iPhone ve Android için vardiya takvimi</p>
-<p class="lead">Vardiya düzenini bir kez gir, çalışma ve izin günlerini yıllarca gör.</p>
+<div class="wrap">
+<section class="stage stage-hero" aria-labelledby="hero-heading">
+<div class="stage-text">
+<img class="app-icon stage-icon" src="{{root}}img/app-icon.png" width="88" height="88" alt="">
+<p class="stage-tagline stage-name">On &amp; Off</p>
+<h1 class="stage-title" id="hero-heading">Vardiyan, saatleriyle.</h1>
+<p class="stage-summary">On &amp; Off bir vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.</p>
 {{appStore}}
-</section>
-
-<div class="features">
-<section class="feature feature-coral">
-<h2>Hazır düzenler</h2>
-<p>24/48, 24/72, 12/24–12/48, 2-2-3, 4/4, 7/7, 14/14 ya da kendi düzenin.</p>
-</section>
-<section class="feature feature-green">
-<h2>Her gün bir bakışta</h2>
-<p>Ay ve yıl görünümü, tek gün değişiklikleri, notlar ve paylaşılabilir ay görseli.</p>
-</section>
-<section class="feature feature-blue">
-<h2>On &amp; Off Pro</h2>
-<p>Tek seferlik satın alma: ana ekran widget'ı ve 4 takvime kadar. App Store'da Aile Paylaşımı dahil.</p>
-</section>
 </div>
-
-<ul class="shots">
-<li><img src="{{root}}img/tr/shot-1.png" width="260" height="564" loading="lazy" decoding="async" alt="Bugünkü vardiyayla ay görünümü"></li>
-<li><img src="{{root}}img/tr/shot-2.png" width="260" height="564" loading="lazy" decoding="async" alt="Hazır düzenler"></li>
-<li><img src="{{root}}img/tr/shot-3.png" width="260" height="564" loading="lazy" decoding="async" alt="Notlu gün detayı"></li>
-</ul>
-
-<section class="privacy-note">
-<h2>Gizlilik önce gelir</h2>
-<p>Hesap yok, reklam yok, takip yok. Verilerin telefonunda kalır.</p>
-<p><a href="{{root}}tr/privacy/">Gizlilik Politikası</a></p>
+<div class="stage-screen" aria-hidden="true"><img src="{{root}}img/onandoff/tr/01-month.png" width="540" height="1102" decoding="async" alt=""></div>
 </section>
+
+<section class="section features" aria-labelledby="features-heading">
+<h2 id="features-heading" class="section-title">Neler yapar</h2>
+<ul class="feature-list">
+<li>
+<h3>15 hazır düzen</h3>
+<p>24/48, 12/24–12/48, 2-2-3, 4/4, sabah/akşam, 3'lü vardiya, Kontinental 2-2-2 — ya da kendi düzenin.</p>
+</li>
+<li>
+<h3>Vardiya saatleri ve saat toplamı</h3>
+<p>Başlangıç ve bitiş saatleri, gece vardiyaları dahil. Her hafta ve ay için saat toplamı.</p>
+</li>
+<li>
+<h3>Bugün bir bakışta</h3>
+<p>Bugünkü vardiyan, saatleri ve sonraki iznin en üstte.</p>
+</li>
+<li>
+<h3>Günleri istediğin gibi değiştir</h3>
+<p>Tek bir gün, boyanan birkaç gün ya da bir tarih aralığı. Döngün bozulmaz.</p>
+</li>
+<li>
+<h3>Hafta numaraları ve yıl görünümü</h3>
+<p>Tatilleri ve uzun hafta sonlarını önceden planla.</p>
+</li>
+<li>
+<h3>Gizlilik önce gelir</h3>
+<p>Hesap yok, reklam yok. İnternetsiz çalışır; verilerin telefonunda kalır.</p>
+</li>
+</ul>
+</section>
+
+<section class="section screens" aria-labelledby="screens-heading">
+<h2 id="screens-heading" class="section-title">Uygulamaya bir bakış</h2>
+<ul class="showcase" role="list" aria-labelledby="screens-heading">
+<li><figure><img src="{{root}}img/onandoff/tr/01-month.png" width="540" height="1102" loading="lazy" decoding="async" alt="Aralık 2026 ay görünümü: sabah, akşam ve gece vardiyaları ile izin günleri; üstte bugünün vardiyası, bu ay 176 saat."><figcaption>Her vardiya, saatleriyle</figcaption></figure></li>
+<li><figure><img src="{{root}}img/onandoff/tr/02-hours.png" width="540" height="1102" loading="lazy" decoding="async" alt="Aralık ayındaki saatler: 22 vardiyada 176 saat, vardiya türüne ve haftaya göre."><figcaption>Saatlerin hazır toplanmış</figcaption></figure></li>
+<li><figure><img src="{{root}}img/onandoff/tr/05-templates.png" width="540" height="1102" loading="lazy" decoding="async" alt="Döngü seçimi: 24/48, 24/72, 12/24 – 12/48 ve 2-2-3 gibi hazır düzenler."><figcaption>15 hazır düzen</figcaption></figure></li>
+</ul>
+</section>
+
+<section class="section pro" aria-labelledby="pro-heading">
+<h2 id="pro-heading" class="section-title">On &amp; Off Pro</h2>
+<p>Tek seferlik satın alma, abonelik yok. Bugünkü vardiyanı ve saatlerini gösteren ana ekran widget'ı ve eşinin ya da ikinci işinin vardiyasını takip etmek için 4 takvime kadar.</p>
+</section>
+
+<nav class="app-more" aria-label="On &amp; Off hakkında">
+<ul class="pill-links" role="list">
+<li><a class="pill" href="{{root}}tr/privacy/">Gizlilik</a></li>
+<li><a class="pill" href="{{root}}tr/terms/">Şartlar</a></li>
+<li><a class="pill" href="{{root}}tr/support/">Destek</a></li>
+</ul>
+</nav>
+</div>
