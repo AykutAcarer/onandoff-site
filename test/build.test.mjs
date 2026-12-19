@@ -826,14 +826,14 @@ describe('the home pages', () => {
         'og:type': 'website',
         'og:title': 'On & Off',
         'og:description': text.lead,
-        'og:image': `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-${lang}.png`,
+        'og:image': `https://quiettapstudio.com/onandoff-site/img/og/onandoff-${lang}.png`,
         'og:image:width': '1200',
         'og:image:height': '630',
         'og:image:type': 'image/png',
         'og:image:alt': SHARE_IMAGE.alt[lang],
         'og:locale': text.locale,
         'twitter:card': 'summary_large_image',
-        'twitter:image': `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-${lang}.png`,
+        'twitter:image': `https://quiettapstudio.com/onandoff-site/img/og/onandoff-${lang}.png`,
       });
       assert.equal(LEAD[lang], text.lead);
       assert.ok(site.has(`img/og/onandoff-${lang}.png`));
@@ -863,7 +863,7 @@ describe('the home pages', () => {
   });
 
   it('SITE_URL is the published address', () => {
-    assert.equal(SITE_URL, 'https://aykutacarer.github.io/onandoff-site/');
+    assert.equal(SITE_URL, 'https://quiettapstudio.com/onandoff-site/');
   });
 });
 
@@ -1231,10 +1231,10 @@ describe('external addresses', () => {
   const STORE_HOSTS = ['apps.apple.com', 'play.google.com'];
   // The studio's header and footer: its home, the other app, its profiles. Links only, on every page.
   const CHROME_URLS = [
-    'https://aykutacarer.github.io/',
-    'https://aykutacarer.github.io/tr/',
-    'https://aykutacarer.github.io/breastfeed-button/',
-    'https://aykutacarer.github.io/tr/breastfeed-button/',
+    'https://quiettapstudio.com/',
+    'https://quiettapstudio.com/tr/',
+    'https://quiettapstudio.com/breastfeed-button/',
+    'https://quiettapstudio.com/tr/breastfeed-button/',
     'https://www.instagram.com/quiettapstudio/',
     'https://www.tiktok.com/@quiet.tap.studio',
     'https://x.com/quiettapstudio',

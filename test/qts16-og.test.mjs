@@ -189,7 +189,7 @@ describe('share images', () => {
         [...source.matchAll(/<meta (?:property|name)="((?:og|twitter):[\w:]+)" content="([^"]*)">/g)].map(([, key, value]) => [key, decode(value)]),
       );
       const image = `${SITE_URL}img/og/onandoff-${lang}.png`;
-      assert.equal(image, `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-${lang}.png`);
+      assert.equal(image, `https://quiettapstudio.com/onandoff-site/img/og/onandoff-${lang}.png`);
       assert.equal(meta['og:image'], image);
       assert.equal(meta['twitter:image'], image);
       assert.ok(meta['og:image'].startsWith(SITE_URL) && SITE_URL.startsWith('https://'));

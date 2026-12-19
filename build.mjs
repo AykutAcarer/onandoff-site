@@ -26,7 +26,7 @@ const PLAUSIBLE_EMAIL = /^[^\s@<>"']+@[^\s@<>"'.]+(\.[^\s@<>"'.]+)+$/;
 // The path 404 pages are served under, from any depth.
 const SITE_PATH = '/onandoff-site/';
 // Only for Open Graph, which needs absolute URLs. Links stay relative.
-export const SITE_URL = 'https://aykutacarer.github.io/onandoff-site/';
+export const SITE_URL = 'https://quiettapstudio.com/onandoff-site/';
 
 const LANGS = ['en', 'tr'];
 const BADGE_HEIGHT = 48;
@@ -435,7 +435,7 @@ const IMPRESSUM_ROUTE = 'impressum/';
 
 export const STUDIO = {
   name: 'Quiet Tap Studio',
-  home: { en: 'https://aykutacarer.github.io/', tr: 'https://aykutacarer.github.io/tr/' },
+  home: { en: 'https://quiettapstudio.com/', tr: 'https://quiettapstudio.com/tr/' },
   // The year of the copyright line, as on the site before.
   year: '2026',
 };
@@ -444,8 +444,8 @@ export const STUDIO = {
 export const BREASTFEED_BUTTON = {
   name: { en: 'Breastfeed Button', tr: 'Emzirme Butonu' },
   href: {
-    en: 'https://aykutacarer.github.io/breastfeed-button/',
-    tr: 'https://aykutacarer.github.io/tr/breastfeed-button/',
+    en: 'https://quiettapstudio.com/breastfeed-button/',
+    tr: 'https://quiettapstudio.com/tr/breastfeed-button/',
   },
 };
 

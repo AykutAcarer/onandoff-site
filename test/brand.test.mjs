@@ -137,7 +137,7 @@ describe('the header', () => {
       assert.ok(header.startsWith(`<header class="site-header" id="top" lang="${lang}">`));
       const name = header.match(/<a class="site-name" href="([^"]+)"><img class="site-mark" src="([^"]+)" width="32" height="32" alt="">Quiet Tap Studio<\/a>/);
       assert.ok(name);
-      assert.equal(name[1], lang === 'tr' ? 'https://aykutacarer.github.io/tr/' : 'https://aykutacarer.github.io/');
+      assert.equal(name[1], lang === 'tr' ? 'https://quiettapstudio.com/tr/' : 'https://quiettapstudio.com/');
       assert.ok(name[2].endsWith('img/brand/qts-mark.svg'));
       const langs = [...header.matchAll(/<li><a href="[^"]+" lang="(\w+)"/g)].map(([, code]) => code);
       assert.deepEqual(langs, ['en', 'tr']);
@@ -289,7 +289,7 @@ describe('the footer and Back to top', () => {
   }
 
   it('the studio values are the ones of ADOPT.md', () => {
-    assert.deepEqual(STUDIO.home, { en: 'https://aykutacarer.github.io/', tr: 'https://aykutacarer.github.io/tr/' });
+    assert.deepEqual(STUDIO.home, { en: 'https://quiettapstudio.com/', tr: 'https://quiettapstudio.com/tr/' });
     assert.equal(STUDIO.name, 'Quiet Tap Studio');
   });
 });

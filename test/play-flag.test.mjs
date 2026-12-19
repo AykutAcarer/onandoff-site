@@ -129,6 +129,13 @@ describe('showGooglePlay', () => {
     // replaced by the adopted one; every other file must still match byte for byte.
     assert.match(reference.get('qts.css').toString('utf8'), /^\/\*! qts-design 1\.6\.0 /);
     reference.set('qts.css', readFileSync(join(ROOT, 'src', 'design', 'qts.css')));
+    // The custom domain quiettapstudio.com moves every absolute URL; nothing else may change.
+    for (const [path, bytes] of reference) {
+      if (!path.endsWith('.html')) continue;
+      const source = bytes.toString('utf8');
+      assert.ok(source.includes('https://aykutacarer.github.io/') || path === '404.html', path);
+      reference.set(path, Buffer.from(source.replaceAll('https://aykutacarer.github.io/', 'https://quiettapstudio.com/')));
+    }
 
     const root = mkdtempSync(join(tmpdir(), 'onandoff-play-flag-'));
     try {
