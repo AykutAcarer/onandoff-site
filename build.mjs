@@ -4,6 +4,7 @@
 //   node build.mjs --preview   uses identity.example.json and writes preview/ (git-ignored)
 // site.config.json holds the App Store and Google Play links: until the App Store link is set, the
 // home pages show a text line instead of its badge; without the Google Play link, its badge is hidden.
+// "showGooglePlay": false hides the Google Play badge too, keeping the link in the config.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,7 +34,7 @@ const BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.svg$/;
 const PLAY_BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.png$/;
 const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 const PLAY_QUERY_KEYS = ['id', 'hl'];
-const CONFIG_KEYS = ['appStoreUrl', 'badges', 'playStoreUrl', 'playBadges'];
+const CONFIG_KEYS = ['appStoreUrl', 'badges', 'playStoreUrl', 'playBadges', 'showGooglePlay'];
 
 /** Everything wrong with the identity, as messages. The values themselves are never repeated. */
 export function validateIdentity(identity, example) {
@@ -151,7 +152,7 @@ export function validateConfig(config) {
   for (const key of Object.keys(config)) {
     if (!CONFIG_KEYS.includes(key)) problems.push(`"${key}" is not a known setting.`);
   }
-  const { appStoreUrl, badges, playStoreUrl, playBadges } = config;
+  const { appStoreUrl, badges, playStoreUrl, playBadges, showGooglePlay } = config;
   if (appStoreUrl !== null && !isAppStoreUrl(appStoreUrl)) {
     problems.push('"appStoreUrl" must be null or an https://apps.apple.com/… link.');
   }
@@ -164,6 +165,10 @@ export function validateConfig(config) {
   problems.push(
     ...badgePathProblems(playBadges, 'playBadges', PLAY_BADGE_PATH, (lang) => `google-play-${lang}.png`),
   );
+  // Optional: left out, the Google Play badge shows whenever its link is set.
+  if (showGooglePlay !== undefined && typeof showGooglePlay !== 'boolean') {
+    problems.push('"showGooglePlay" must be true or false.');
+  }
   return problems;
 }
 
@@ -646,9 +651,12 @@ function appStoreBadge(lang, root, config, images, warn) {
   );
 }
 
-/** The Google Play badge, linked, or null while the link or a usable badge file is missing. */
+/**
+ * The Google Play badge, linked, or null while the link or a usable badge file is missing, or while
+ * "showGooglePlay" is false (the only place the build reads it).
+ */
 function playStoreBadge(lang, root, config, images, warn) {
-  if (config.playStoreUrl === null) return null;
+  if (config.playStoreUrl === null || config.showGooglePlay === false) return null;
   const path = config.playBadges[lang];
   const png = images.get(path);
   if (png === undefined) {
