@@ -1,10 +1,15 @@
-/*! qts-design 1.6.0 — Quiet Tap Studio design system (direction B, "On your phone").
+/*! qts-design 1.6.1 — Quiet Tap Studio design system (direction B, "On your phone").
    Shared tokens and components only; page-specific CSS lives in other files. Rules: design/DESIGN.md.
    Each app's accent set is a [data-app="<slug>"] block below; an app page sets data-app on <body>,
    a stage on the studio home sets it on the stage. No external requests: Figtree is self-hosted next
    to this file in fonts/figtree/.
 
    Changelog
+   1.6.1  Footer on its own surface (--footer-bg): ink navy #101A29 in light mode, night #02050A in
+          dark mode, never the colour of a section (the band, the page, the surface, the tints;
+          at least 1.15:1 against each), and always 96 px below the last section on the page
+          colour, whatever that section is. Footer text, links, headings and focus ring unchanged
+          (AA on the new surface).
    1.6.0  Header: one row at every width (mark and name, then the language menu at the far right,
           vertically centred); the inline language links are gone. Language menu (.lang-picker,
           .lang-button, .lang-menu): a quiet 44 px pill button (globe, code, chevron) opening a
@@ -104,6 +109,10 @@
   --band-accent: #5FB3A3;
   --band-line: #3A4A64;
 
+  /* The footer's own surface: deeper than the band and every section tone, so the footer never
+     merges with the section above it. Its text uses the band's text colours. */
+  --footer-bg: #101A29;
+
   --shadow: rgba(27, 42, 68, 0.35);
   --screen-edge: rgba(27, 42, 68, 0.1);
 
@@ -176,6 +185,7 @@
     --band-muted: #B9C4D2;
     --band-accent: #5FB3A3;
     --band-line: #3A4A64;
+    --footer-bg: #02050A;
     --shadow: rgba(0, 0, 0, 0.55);
     --screen-edge: rgba(0, 0, 0, 0.3);
   }
@@ -622,12 +632,14 @@ a:hover {
   inset: -0.25rem 0;
 }
 
-/* ---------- Footer: the navy band, full width ---------- */
+/* ---------- Footer: its own surface, full width ---------- */
 
-/* Four columns in one row from 960 px, two by two from 600 px, stacked below. */
+/* Always 96 px of page colour above it, so no section (band, tint or surface) ever touches it; its
+   surface is never a section's colour. Four columns in one row from 960 px, two by two from 600 px,
+   stacked below. */
 .site-footer {
   margin-top: var(--s9);
-  background: var(--band);
+  background: var(--footer-bg);
   color: var(--band-muted);
   font-size: var(--text-sm);
 }

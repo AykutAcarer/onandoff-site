@@ -125,6 +125,10 @@ describe('showGooglePlay', () => {
       reference.set(path.slice('docs/'.length), batch.subarray(end + 1, end + 1 + size));
       offset = end + 1 + size + 1;
     }
+    // qts-design 1.6.1 (footer separation) changes only qts.css: the reference's 1.6.0 file is
+    // replaced by the adopted one; every other file must still match byte for byte.
+    assert.match(reference.get('qts.css').toString('utf8'), /^\/\*! qts-design 1\.6\.0 /);
+    reference.set('qts.css', readFileSync(join(ROOT, 'src', 'design', 'qts.css')));
 
     const root = mkdtempSync(join(tmpdir(), 'onandoff-play-flag-'));
     try {

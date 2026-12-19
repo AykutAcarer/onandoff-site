@@ -25,7 +25,7 @@ Landing page, privacy policy, terms of use, support and legal notice for the On 
 
 ## Design system
 
-The site uses **qts-design 1.6.0**, the design system of Quiet Tap Studio, adopted from the studio repository aykutacarer.github.io (branch `main`, commit 3283866c87d513e3fe425fb19cbfeef51eccbf06, folder `design/export/`, as its `ADOPT.md` describes).
+The site uses **qts-design 1.6.1**, the design system of Quiet Tap Studio, adopted from the studio repository aykutacarer.github.io (commit c6c5eee1d1ab16c05dd9609ff025fcbef6b3f735, branch `fix/footer-separation`, fast-forwarded into `main`; folder `design/export/`, as its `ADOPT.md` describes). 1.6.1 changes only `qts.css`: the footer on its own surface (#101A29 light, #02050A dark), always 96 px below the last section; `test/footer.test.mjs` measures it in Chrome with the studio's `test/footer-measure.mjs`, copied unchanged.
 
 - Copied unchanged: `qts.css` → `src/design/qts.css` (served as `/qts.css`), the header, footer and sub-navigation partials → `src/design/partials/`, the social glyphs and their `README.md` (Simple Icons, CC0) → `src/design/social/` (inlined into the footer, not served), the studio mark → `src/img/brand/qts-mark.svg`, Figtree → `src/fonts/figtree/`.
 - Every page sets `<body data-app="onandoff">`, which turns on On & Off's accent set in `qts.css` (graphite #2F3A48 light, #C9D3DE dark).
