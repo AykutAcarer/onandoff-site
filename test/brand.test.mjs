@@ -139,17 +139,20 @@ describe('the header', () => {
       assert.ok(name[2].endsWith('img/brand/qts-mark.svg'));
       const langs = [...header.matchAll(/<li><a href="[^"]+" lang="(\w+)"/g)].map(([, code]) => code);
       assert.deepEqual(langs, ['en', 'tr']);
-      assert.ok(header.includes(`aria-label="${lang === 'tr' ? 'Dil' : 'Language'}"`));
+      assert.ok(header.includes(`<nav aria-label="${lang === 'tr' ? 'Dil seçin' : 'Choose language'}">`));
       assert.ok(!/lang="de"|>DE</.test(header));
     });
   }
 
-  it('marks the current language on the page itself, and none on the Impressum and the 404 page', () => {
+  it('marks the current language on the page itself (page), and English on the Impressum and the 404 page (true)', () => {
     for (const path of PAGES.filter((page) => page !== 'impressum/index.html')) {
-      const current = headerOf(html(path)).match(/lang="(\w+)" aria-current="page"/)?.[1];
-      assert.equal(current, langOf(path), path);
+      const current = [...headerOf(html(path)).matchAll(/lang="(\w+)" hreflang="\w+" aria-current="(\w+)"/g)];
+      assert.deepEqual(current.map(([, code, state]) => [code, state]), [[langOf(path), 'page']], path);
     }
-    for (const path of ['impressum/index.html', '404.html']) assert.ok(!headerOf(html(path)).includes('aria-current'), path);
+    for (const path of ['impressum/index.html', '404.html']) {
+      const current = [...headerOf(html(path)).matchAll(/lang="(\w+)" hreflang="\w+" aria-current="(\w+)"/g)];
+      assert.deepEqual(current.map(([, code, state]) => [code, state]), [['en', 'true']], path);
+    }
   });
 });
 
@@ -304,9 +307,9 @@ describe('qts-design', () => {
   const css = text(site.get('qts.css'));
   const uncommented = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-  it('is version 1.5.0 or later, served at the site root next to Figtree', () => {
+  it('is version 1.6.0 or later, served at the site root next to Figtree', () => {
     const [, major, minor] = css.match(/^\/\*! qts-design (\d+)\.(\d+)\.\d+/).map(Number);
-    assert.ok(major > 1 || (major === 1 && minor >= 5));
+    assert.ok(major > 1 || (major === 1 && minor >= 6));
     for (const font of ['Figtree_400Regular.ttf', 'Figtree_600SemiBold.ttf', 'Figtree_700Bold.ttf', 'OFL.txt']) {
       assert.ok(site.has(`fonts/figtree/${font}`), font);
     }

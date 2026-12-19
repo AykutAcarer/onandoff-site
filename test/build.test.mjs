@@ -8,6 +8,7 @@ import { deflateSync } from 'node:zlib';
 
 import {
   LEAD,
+  SHARE_IMAGE,
   SITE_URL,
   badgeWidth,
   escapeHtml,
@@ -71,6 +72,8 @@ const IMAGES = [
   'img/tr/shot-1.png',
   'img/tr/shot-2.png',
   'img/tr/shot-3.png',
+  'img/og/onandoff-en.png',
+  'img/og/onandoff-tr.png',
   ...['en', 'tr'].flatMap((lang) =>
     ['01-month', '02-hours', '03-changed-day', '04-widget', '05-templates'].map((name) => `img/onandoff/${lang}/${name}.png`),
   ),
@@ -333,8 +336,11 @@ describe('rendering', () => {
 describe('optional lines', () => {
   const impressum = (values) => page('impressum/index.html', { ...VALID, ...values });
 
+  // The page's body: the share tags in the head describe the app ("…for iPhone and Android").
+  const bodyOf = (html) => html.slice(html.indexOf('<body'));
+
   it('without phone and VAT ID there is no line, no label and no empty line', () => {
-    const html = impressum({});
+    const html = bodyOf(impressum({}));
     for (const word of ['Telefon', 'Phone', 'Umsatzsteuer', 'VAT']) {
       assert.ok(!html.includes(word), word);
     }
@@ -351,7 +357,7 @@ describe('optional lines', () => {
   });
 
   it('the VAT ID shows in both languages, and alone', () => {
-    const html = impressum({ vatId: 'DE000000000' });
+    const html = bodyOf(impressum({ vatId: 'DE000000000' }));
     assert.ok(html.includes('<h2>Umsatzsteuer-ID</h2>'));
     assert.ok(html.includes('gemäß § 27a Umsatzsteuergesetz: DE000000000'));
     assert.ok(html.includes('VAT ID: DE000000000'));
@@ -388,11 +394,12 @@ describe('every page', () => {
       assert.ok(footer.includes(`© 2026 ${VALID.name} · Quiet Tap Studio`));
     });
 
-    it(`${path}: has the studio's home link and the language switch`, () => {
+    it(`${path}: has the studio's home link and the language menu`, () => {
       const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
       assert.ok(header.includes('>Quiet Tap Studio</a>'));
-      assert.ok(header.includes('>EN<span class="sr-only"> (English)</span>'));
-      assert.ok(header.includes('>TR<span class="sr-only"> (Türkçe)</span>'));
+      assert.ok(header.includes('<button class="lang-button" type="button" popovertarget="lang-menu"'));
+      assert.ok(header.includes('hreflang="en"' ) && header.includes('>English</a>'));
+      assert.ok(header.includes('hreflang="tr"') && header.includes('>Türkçe</a>'));
     });
 
     it(`${path}: runs no script, sets no cookie and asks for nothing external`, () => {
@@ -787,7 +794,7 @@ describe('the home pages', () => {
       assert.match(nav, /^<nav class="app-more"[\s\S]*?<\/nav>\s*<\/div>\s*$/);
     });
 
-    it(`${lang}: has Open Graph and Twitter tags, with the intro and the hero screen`, () => {
+    it(`${lang}: has Open Graph and Twitter tags, with the intro and the share image of its language`, () => {
       const meta = Object.fromEntries(
         [...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[\w:]+)" content="([^"]*)">/g)].map(
           ([, key, value]) => [key, decode(value)],
@@ -797,12 +804,17 @@ describe('the home pages', () => {
         'og:type': 'website',
         'og:title': 'On & Off',
         'og:description': text.lead,
-        'og:image': `https://aykutacarer.github.io/onandoff-site/img/onandoff/${lang}/01-month.png`,
+        'og:image': `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-${lang}.png`,
+        'og:image:width': '1200',
+        'og:image:height': '630',
+        'og:image:type': 'image/png',
+        'og:image:alt': SHARE_IMAGE.alt[lang],
         'og:locale': text.locale,
         'twitter:card': 'summary_large_image',
+        'twitter:image': `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-${lang}.png`,
       });
       assert.equal(LEAD[lang], text.lead);
-      assert.ok(site.has(`img/onandoff/${lang}/01-month.png`));
+      assert.ok(site.has(`img/og/onandoff-${lang}.png`));
     });
 
     it(`${lang}: the description is the intro`, () => {
@@ -819,13 +831,13 @@ describe('the home pages', () => {
     }
   });
 
-  it('only the home pages have Open Graph tags', () => {
+  it('every page but the 404 page has Open Graph and Twitter tags (qts16-og.test.mjs checks them)', () => {
     for (const path of PAGES) {
-      if (path === 'index.html' || path === 'tr/index.html') continue;
-      assert.ok(!site.get(path).includes('og:'), path);
-      assert.ok(!site.get(path).includes('twitter:'), path);
+      assert.ok(site.get(path).includes('<meta property="og:image" content="'), path);
+      assert.ok(site.get(path).includes('<meta name="twitter:image" content="'), path);
     }
     assert.ok(!site.get('404.html').includes('og:'));
+    assert.ok(!site.get('404.html').includes('twitter:'));
   });
 
   it('SITE_URL is the published address', () => {
@@ -1200,8 +1212,10 @@ describe('external addresses', () => {
       const isHome = path === 'index.html' || path === 'tr/index.html';
       for (const url of externalUrls(html)) {
         count += 1;
-        if (isHome && url.startsWith(SITE_URL)) {
+        // The site's own share image, by absolute URL, on every page.
+        if (url.startsWith(SITE_URL)) {
           assert.ok(html.includes(`<meta property="og:image" content="${url}">`), `${path}: ${url}`);
+          assert.ok(html.includes(`<meta name="twitter:image" content="${url}">`), `${path}: ${url}`);
           continue;
         }
         if (CHROME_URLS.includes(decode(url))) {
@@ -1223,7 +1237,7 @@ describe('external addresses', () => {
     return count;
   };
 
-  it('before launch, none on the home pages but the Open Graph image; only the known links on legal pages', () => {
+  it('before launch, none on the home pages but the share image; only the known links on legal pages', () => {
     assert.ok(check(prelaunchSite, false) > 0);
   });
 

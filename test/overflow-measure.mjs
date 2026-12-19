@@ -1,5 +1,6 @@
 // Measures horizontal overflow of built pages in headless Chrome, for the "no sideways scrolling"
-// test. The built site (a Map of path → bytes) is served from 127.0.0.1 on a free port (no external
+// test. The built site (a Map of path → bytes) is served from 127.0.0.1 on a free port under
+// /onandoff-site/, as GitHub Pages serves it, so the 404 page's absolute links load too (no external
 // requests); one harness page loads every page in an iframe at each width and reports, per page and
 // width, whether the document is wider than its viewport and which elements could scroll sideways
 // (overflow-x: auto or scroll).
@@ -51,7 +52,7 @@ function run(width) {
       if (index === pages.length) { frame.remove(); done(); return; }
       const page = pages[index++];
       frame.onload = () => frame.contentDocument.fonts.ready.then(() => { measure(frame, page, width); next(); });
-      frame.src = '/' + page;
+      frame.src = '/onandoff-site/' + page;
     };
     next();
   });
@@ -68,14 +69,15 @@ Promise.all(widths.map(run)).then(() => {
 export async function measureOverflow(site, chrome, pages, widths) {
   const harness = HARNESS(pages, widths);
   const server = createServer((request, response) => {
-    let path = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname).replace(/^\//, '');
-    if (path === '__harness.html') {
+    const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+    if (pathname === '/__harness.html') {
       response.writeHead(200, { 'content-type': TYPES['.html'] });
       response.end(harness);
       return;
     }
-    if (path === '' || path.endsWith('/')) path += 'index.html';
-    const body = site.get(path);
+    let path = pathname.startsWith('/onandoff-site/') ? pathname.slice('/onandoff-site/'.length) : null;
+    if (path !== null && (path === '' || path.endsWith('/'))) path += 'index.html';
+    const body = path === null ? undefined : site.get(path);
     if (!body) {
       response.writeHead(404);
       response.end();

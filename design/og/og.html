@@ -1,0 +1,203 @@
+<!doctype html>
+<!--
+  Design source of On & Off's share images (Open Graph / Twitter), 1200 × 630 px. Not published:
+  build.mjs only reads src/. Render with `node scripts/render-og.mjs`, which opens this file in
+  headless Chrome as og.html#en and og.html#tr and writes src/img/og/onandoff-{en,tr}.png.
+  Everything loads from this repository by relative path (qts.css tokens, Figtree, the app icon, the
+  screenshots, the studio mark): no external requests. The script below only picks the language
+  from the hash and waits for the fonts; it never ships with the site. The design is light only:
+  the render script asks Chrome for the light scheme, and the page refuses to show itself in dark.
+-->
+<html lang="en" data-fonts="pending" data-ready="pending">
+<head>
+<meta charset="utf-8">
+<title>On &amp; Off — share image</title>
+<link rel="stylesheet" href="../../src/design/qts.css">
+<style>
+  /* qts.css loads Figtree relative to its own folder, which only exists in the built site; these
+     faces point at the same files in src/fonts/. A separate family name, so a missing file can
+     never fall back silently to another face (the render script refuses anything but "ok"). */
+  @font-face { font-family: "OG Figtree"; src: url("../../src/fonts/figtree/Figtree_400Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; }
+  @font-face { font-family: "OG Figtree"; src: url("../../src/fonts/figtree/Figtree_600SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; }
+  @font-face { font-family: "OG Figtree"; src: url("../../src/fonts/figtree/Figtree_700Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; }
+
+  :root { color-scheme: light; }
+  html, body {
+    width: 1200px;
+    height: 630px;
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg-hero);
+  }
+  body { font-family: "OG Figtree", sans-serif; }
+
+  .card {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: var(--bg-hero);
+  }
+
+  /* The studio's ring motif (src/partials/rings.html in the studio), on the right half, quiet. */
+  .rings {
+    position: absolute;
+    left: 600px;
+    top: -60px;
+    width: 750px;
+    height: 750px;
+    fill: none;
+    stroke: var(--teal);
+    stroke-width: 1.1;
+    opacity: 0.22;
+  }
+  .rings .ring-dot { fill: var(--teal); stroke: none; }
+
+  .text {
+    position: absolute;
+    left: 72px;
+    top: 0;
+    bottom: 96px;
+    width: 560px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .icon {
+    display: block;
+    width: 88px;
+    height: 88px;
+    margin: 0 0 24px;
+    border-radius: var(--radius-icon);
+    box-shadow: var(--shadow-icon);
+  }
+  .name {
+    margin: 0 0 12px;
+    font-weight: 600;
+    font-size: 32px;
+    line-height: 1.2;
+    color: #2F3A48;
+  }
+  .headline {
+    margin: 0 0 20px;
+    font-weight: 700;
+    font-size: 64px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: #1B2A44;
+  }
+  .subline {
+    margin: 0;
+    font-weight: 500;
+    font-size: 28px;
+    line-height: 1.3;
+    color: rgb(27 42 68 / 0.75);
+  }
+  .studio {
+    position: absolute;
+    left: 72px;
+    bottom: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 24px;
+    color: rgb(27 42 68 / 0.6);
+  }
+  .studio img { display: block; width: 24px; height: 24px; }
+
+  /* The phone: the month screen in qts's screen frame (radius, 1 px edge, shadow), upright, running
+     off the bottom edge. */
+  .phone {
+    position: absolute;
+    left: 820px;
+    top: 64px;
+    width: 300px;
+    height: auto;
+    border-radius: var(--radius-screen);
+    box-shadow: var(--shadow-screen);
+  }
+
+  [data-lang]:not(.on) { display: none; }
+  /* Until Figtree is loaded and the light scheme is on, the whole card is covered: a screenshot taken
+     too early, or with a fallback font, is red and refused by the render script. */
+  html:not([data-ready="ok"]) .card::after {
+    content: "NOT READY";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #c00;
+    color: #fff;
+    font: 700 80px sans-serif;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+<svg class="rings" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+<circle class="ring-dot" r="7"/>
+<circle r="24" opacity="0.45"/>
+<circle r="42" opacity="0.6"/>
+<circle r="60" opacity="0.75"/>
+<circle r="78" opacity="0.9"/>
+<circle r="96"/>
+</svg>
+
+<div class="text">
+<img class="icon" src="../../src/img/app-icon.png" width="88" height="88" alt="">
+<p class="name">On &amp; Off</p>
+<h1 class="headline" data-lang="en">Your shifts, with the hours.</h1>
+<h1 class="headline" data-lang="tr">Vardiyan, saatleriyle.</h1>
+<p class="subline" data-lang="en">Shift work calendar for iPhone and Android</p>
+<p class="subline" data-lang="tr">iPhone ve Android için vardiya ve nöbet takvimi</p>
+</div>
+
+<p class="studio"><img src="../../src/img/brand/qts-mark.svg" width="24" height="24" alt="">Quiet Tap Studio</p>
+
+<img class="phone" data-lang="en" src="../../src/img/onandoff/en/01-month.png" width="540" height="1102" alt="">
+<img class="phone" data-lang="tr" src="../../src/img/onandoff/tr/01-month.png" width="540" height="1102" alt="">
+</div>
+
+<script>
+  // Language from the hash (#en, #tr), then wait for Figtree and the images; the result and a few
+  // measurements go on <html> for scripts/render-og.mjs to check.
+  const lang = location.hash === '#tr' ? 'tr' : 'en';
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll(`[data-lang="${lang}"]`)) el.classList.add('on');
+  const faces = [...document.fonts].filter((face) => face.family.replace(/"/g, '') === 'OG Figtree');
+  Promise.all([
+    ...faces.map((face) => face.load()),
+    ...[...document.images].filter((img) => img.closest('[data-lang]:not(.on)') === null).map((img) => img.decode()),
+  ])
+    .then(() => document.fonts.ready)
+    .then(() => {
+      const root = document.documentElement;
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const headline = document.querySelector('.headline.on');
+      const lines = Math.round(headline.getBoundingClientRect().height / parseFloat(getComputedStyle(headline).lineHeight));
+      const text = [box('.icon'), box('.name'), box('.headline.on'), box('.subline.on'), box('.studio')];
+      const phone = box('.phone.on');
+      const ok = faces.length === 3 && faces.every((face) => face.status === 'loaded') &&
+        document.fonts.check('700 64px "OG Figtree"') && document.fonts.check('600 32px "OG Figtree"');
+      const light = !matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.fonts = ok ? 'ok' : 'failed';
+      root.dataset.scheme = light ? 'light' : 'dark';
+      root.dataset.ready = ok && light ? 'ok' : 'failed';
+      root.dataset.measure = JSON.stringify({
+        lang,
+        headlineLines: lines,
+        textRight: Math.max(...text.map((b) => b.right)),
+        textTop: Math.min(...text.map((b) => b.top)),
+        textBottom: Math.max(...text.map((b) => b.bottom)),
+        textLeft: Math.min(...text.map((b) => b.left)),
+        phone: { left: phone.left, top: phone.top, width: phone.width },
+        scroll: [root.scrollWidth, root.scrollHeight, innerWidth, innerHeight],
+      });
+    })
+    .catch(() => { document.documentElement.dataset.fonts = 'failed'; });
+</script>
+</body>
+</html>

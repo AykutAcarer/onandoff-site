@@ -25,13 +25,26 @@ Landing page, privacy policy, terms of use, support and legal notice for the On 
 
 ## Design system
 
-The site uses **qts-design 1.5.0**, the design system of Quiet Tap Studio, adopted from the studio repository aykutacarer.github.io (branch `brand/home`, commit ca9a4fcd02a6d2cc36990c67647f5a74fe93524a, folder `design/export/`, as its `ADOPT.md` describes).
+The site uses **qts-design 1.6.0**, the design system of Quiet Tap Studio, adopted from the studio repository aykutacarer.github.io (branch `main`, commit 3283866c87d513e3fe425fb19cbfeef51eccbf06, folder `design/export/`, as its `ADOPT.md` describes).
 
 - Copied unchanged: `qts.css` → `src/design/qts.css` (served as `/qts.css`), the header, footer and sub-navigation partials → `src/design/partials/`, the social glyphs and their `README.md` (Simple Icons, CC0) → `src/design/social/` (inlined into the footer, not served), the studio mark → `src/img/brand/qts-mark.svg`, Figtree → `src/fonts/figtree/`.
 - Every page sets `<body data-app="onandoff">`, which turns on On & Off's accent set in `qts.css` (graphite #2F3A48 light, #C9D3DE dark).
 - Do not edit these files here. When the studio publishes a new version, copy `design/export/` again and update the version and commit above; the tests compare the files with the studio's when its repository sits next to this one.
-- The header links to the studio home; the footer lists On & Off and Breastfeed Button, Contact (the site's address as the `mailto:` target), this site's Impressum and the website section of this site's privacy policy (`privacy/#website`), and the studio's profiles. The trademark lines of Apple and Google are on the Impressum only.
-- The v1.1 screenshots in `src/img/onandoff/{en,tr}/` are the studio's files (540 × 1102). The old `img/{en,tr}/shot-*.png` stay served so their addresses keep working.
+- The header links to the studio home and ends, at the right of the same row, with the language menu of qts-design 1.6.0: a button showing the page's code (EN or TR; accessible name "EN – Language: English" / "TR – Dil: Türkçe") that opens a popover listing English and Türkçe. No script: the browser's popover API opens and closes it. Each language leads to the same page in that language; the Impressum and the 404 page lead to the two home pages and mark English with `aria-current="true"`.
+- The footer lists On & Off and Breastfeed Button, Contact (the site's address as the `mailto:` target), this site's Impressum and the website section of this site's privacy policy (`privacy/#website`), and the studio's profiles. The trademark lines of Apple and Google are on the Impressum only.
+- The v1.1 screenshots in `src/img/onandoff/{en,tr}/` are the studio's files (540 × 1102), byte for byte; `02-hours.png` is the studio's fixed version without the grey sheet band at the top. The old `img/{en,tr}/shot-*.png` stay served so their addresses keep working.
+
+## Share images
+
+Every page but the 404 page has Open Graph and Twitter tags, with a landscape share image in its language (the Impressum uses English): `src/img/og/onandoff-en.png` and `src/img/og/onandoff-tr.png`, 1200 × 630, served at `https://aykutacarer.github.io/onandoff-site/img/og/onandoff-{en,tr}.png`.
+
+The design source is `design/og/og.html` (not published: the build only reads `src/`). It picks the language from the URL hash (`#en`, `#tr`) and loads qts.css, Figtree, the app icon, the month screenshot and the studio mark by relative path. To render both images again after a change to it or to the screenshots:
+
+```sh
+node scripts/render-og.mjs
+```
+
+The script uses the Chrome the tests use (`CHROME_PATH`, or the usual places) and no dependencies. It asks Chrome for the light colour scheme, checks that Figtree loaded and that the layout holds (headline on at most two lines, 48 px between text and phone), then takes each screenshot with `--headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=3000 --screenshot`. It refuses to write an image that is not 1200 × 630, is 400 KB or more, or was taken before the fonts loaded (the page covers itself in red until then).
 
 ## Build
 
@@ -42,6 +55,8 @@ npm run build     # node build.mjs: writes docs/
 npm run preview   # node build.mjs --preview: uses identity.example.json, writes preview/ (git-ignored)
 npm test          # node --test (Chrome checks run where Chrome is installed; set CHROME_PATH if needed)
 ```
+
+`.gitattributes` keeps every text file LF on any checkout (also with `core.autocrlf=true`), and the files compared byte for byte with the studio's are never converted.
 
 `test/baseline.json` and `test/content.snapshot.json` record every output path and id, and the visible text of the legal and support pages, as they were on `main` before the move to qts-design. They are not regenerated: the tests prove that no address, anchor or legal text changed.
 

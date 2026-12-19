@@ -472,7 +472,8 @@ export const SOCIAL = [
 const UI = {
   en: {
     skip: 'Skip to content',
-    language: 'Language',
+    languageButton: 'EN – Language: English',
+    chooseLanguage: 'Choose language',
     contents: 'Contents',
     backToTop: 'Back to top',
     tagline: 'Small, calm apps.',
@@ -487,7 +488,8 @@ const UI = {
   },
   tr: {
     skip: 'İçeriğe geç',
-    language: 'Dil',
+    languageButton: 'TR – Dil: Türkçe',
+    chooseLanguage: 'Dil seçin',
     contents: 'İçindekiler',
     backToTop: 'Başa dön',
     tagline: 'Küçük, sakin uygulamalar.',
@@ -512,14 +514,35 @@ const rootFor = (route) => {
 
 const routeFor = (lang, route) => (lang === 'tr' ? `tr/${route}` : route);
 
-/** EN · TR, each to the same page in that language; the current one is marked (none on the Impressum). */
-function languageSwitch(root, current, routes, ui) {
-  const items = ['en', 'tr'].map((lang) => {
-    const label = `${lang.toUpperCase()}<span class="sr-only"> (${LANG_NAMES[lang]})</span>`;
-    const state = lang === current ? ' aria-current="page"' : ` hreflang="${lang}"`;
-    return `<li><a href="${root}${routes[lang]}" lang="${lang}"${state}>${label}</a></li>`;
+const ICON = (size, paths) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" ` +
+  `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+
+/**
+ * The language menu at the right end of the header's logo row (qts-design 1.6.0, ADOPT.md): a button
+ * (globe, code, chevron) that opens a popover with EN and TR by their own names. No script: the
+ * popover API opens it and closes it on Esc and outside clicks. Each language leads to the same page
+ * in that language; a page without a counterpart (the Impressum, the 404 page) leads to each
+ * language's home page and marks its interface language aria-current="true" instead of "page".
+ */
+function languageMenu(root, switchTo, uiLang, ui) {
+  const fallback = switchTo.current === null;
+  const current = fallback ? uiLang : switchTo.current;
+  const items = LANGS.map((lang) => {
+    const mark = lang === current ? ` aria-current="${fallback ? 'true' : 'page'}"` : '';
+    const check = lang === current ? ICON(16, '<path d="m5 12.5 4.5 4.5L19 7.5"/>').replace('<svg ', '<svg class="lang-check" ') : '';
+    return `<li><a href="${root}${switchTo[lang]}" lang="${lang}" hreflang="${lang}"${mark}>${check}${LANG_NAMES[lang]}</a></li>`;
   });
-  return `<nav class="lang-switch" aria-label="${ui.language}"><ul>${items.join('')}</ul></nav>`;
+  return (
+    `<div class="lang-picker">\n` +
+    `<button class="lang-button" type="button" popovertarget="lang-menu" aria-label="${escapeHtml(ui.languageButton)}">` +
+    ICON(16, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.75 5.6 3.75 9S14.5 18.4 12 21c-2.5-2.6-3.75-5.6-3.75-9S9.5 5.6 12 3z"/>').replace('<svg ', '<svg class="lang-globe" ') +
+    `<span class="lang-code">${current.toUpperCase()}</span>` +
+    ICON(12, '<path d="m6 9 6 6 6-6"/>').replace('<svg ', '<svg class="lang-chevron" ') +
+    `</button>\n` +
+    `<div class="lang-menu" id="lang-menu" popover>\n<nav aria-label="${escapeHtml(ui.chooseLanguage)}">\n<ul role="list">\n${items.join('\n')}\n</ul>\n</nav>\n</div>\n` +
+    `</div>`
+  );
 }
 
 /**
@@ -661,15 +684,39 @@ function storeBlock(lang, root, config, images, warn) {
   );
 }
 
-/** Open Graph and Twitter tags of a home page; the image is the hero's screen, by absolute URL. */
-function socialMeta(lang) {
+/**
+ * The landscape share image of each language (1200 × 630, rendered from design/og/og.html by
+ * scripts/render-og.mjs into src/img/og/), and its text alternative.
+ */
+export const SHARE_IMAGE = {
+  path: (lang) => `img/og/onandoff-${lang}.png`,
+  width: 1200,
+  height: 630,
+  type: 'image/png',
+  alt: {
+    en: 'On & Off: Your shifts, with the hours. Shift work calendar for iPhone and Android.',
+    tr: 'On & Off: Vardiyan, saatleriyle. iPhone ve Android için vardiya ve nöbet takvimi.',
+  },
+};
+
+/**
+ * Open Graph and Twitter tags of every page but the 404 page: the page's title and description, and
+ * the share image of its language by absolute URL (the Impressum, in German and English, uses English).
+ */
+function socialMeta(lang, meta) {
+  const image = `${SITE_URL}${SHARE_IMAGE.path(lang)}`;
   return [
     ['property', 'og:type', 'website'],
-    ['property', 'og:title', 'On & Off'],
-    ['property', 'og:description', LEAD[lang]],
-    ['property', 'og:image', `${SITE_URL}img/onandoff/${lang}/01-month.png`],
+    ['property', 'og:title', meta.title],
+    ['property', 'og:description', meta.description],
+    ['property', 'og:image', image],
+    ['property', 'og:image:width', String(SHARE_IMAGE.width)],
+    ['property', 'og:image:height', String(SHARE_IMAGE.height)],
+    ['property', 'og:image:type', SHARE_IMAGE.type],
+    ['property', 'og:image:alt', SHARE_IMAGE.alt[lang]],
     ['property', 'og:locale', OG_LOCALE[lang]],
     ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:image', image],
   ]
     .map(([kind, key, value]) => `<meta ${kind}="${key}" content="${escapeHtml(value)}">\n`)
     .join('');
@@ -694,12 +741,12 @@ function renderPage(page, identity, { config, images, warn }) {
     title: escapeHtml(meta.title),
     description: escapeHtml(meta.description),
     alternates: alternateLinks,
-    social: kind === 'home' ? socialMeta(lang) : '',
+    social: page.output === '404.html' ? '' : socialMeta(uiLang, meta),
     appStore: kind === 'home' ? storeBlock(lang, root, config, images, warn) : '',
     skipLabel: ui.skip,
     home: STUDIO.home[uiLang],
     siteName: STUDIO.name,
-    languageSwitch: languageSwitch(root, switchTo.current, switchTo, ui),
+    languageMenu: languageMenu(root, switchTo, uiLang, ui),
     appNav: appNav(page, root, ui),
     tocLabel: ui.contents,
     toc: tableOfContents(content),
