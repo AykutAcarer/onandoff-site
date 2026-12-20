@@ -71,6 +71,8 @@ npm test          # node --test (Chrome checks run where Chrome is installed; se
 - An `https://play.google.com/store/apps/details?id=…` link (only `id` and `hl` allowed): the landing pages show Google's badge next to the App Store badge, linked to the app. The PNG files are Google's own badges from https://play.google.com/intl/en_us/badges/, unmodified; they include transparent clear space, so the build measures the visible pixels and sizes the image so that the visible badge is exactly as high as the 48 px App Store badge (Google: the same size as other store badges or larger), with the same padding as the studio's pages. If a badge file is missing or cannot be measured, that page leaves it out and the build prints a warning.
 - Any other value stops the build.
 
+`copyrightYear` in `site.config.json` (a year in quotes, now `"2026"`) is the year of the copyright line in every footer. The build never reads the clock, so the same source always builds the same `docs/` (tested with a faked clock). Change it once a year, if wanted, then run `npm run build` and commit `docs/`.
+
 **`identity.json`** holds the publisher details for the legal pages. The build requires it and refuses to run with missing or placeholder values. It is git-ignored and must never be committed. Copy `identity.example.json` and fill in:
 
 ```json

@@ -937,6 +937,7 @@ describe('the App Store badge', () => {
           badges: { en: 'img/badges/none-en.svg', tr: 'img/badges/none-tr.svg' },
           playStoreUrl: null,
           playBadges: CONFIG.playBadges,
+          copyrightYear: '2026',
         }),
       );
       const { lines, options } = silent();
@@ -963,6 +964,7 @@ describe('site.config.json', () => {
       playStoreUrl: LIVE_PLAY_URL,
       playBadges: { en: 'img/badges/google-play-en.png', tr: 'img/badges/google-play-tr.png' },
       showGooglePlay: false,
+      copyrightYear: '2026',
     });
     assert.deepEqual(loadConfig(join(ROOT, 'site.config.json')), { config: CONFIG });
   });

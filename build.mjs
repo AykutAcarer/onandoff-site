@@ -34,7 +34,9 @@ const BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.svg$/;
 const PLAY_BADGE_PATH = /^img\/badges\/[a-z0-9-]+\.png$/;
 const PLAY_PACKAGE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 const PLAY_QUERY_KEYS = ['id', 'hl'];
-const CONFIG_KEYS = ['appStoreUrl', 'badges', 'playStoreUrl', 'playBadges', 'showGooglePlay'];
+const CONFIG_KEYS = ['appStoreUrl', 'badges', 'playStoreUrl', 'playBadges', 'showGooglePlay', 'copyrightYear'];
+/** The copyright year of the footers: set by hand, never taken from the clock, so builds are repeatable. */
+const YEAR = /^\d{4}$/;
 
 /** Everything wrong with the identity, as messages. The values themselves are never repeated. */
 export function validateIdentity(identity, example) {
@@ -152,7 +154,7 @@ export function validateConfig(config) {
   for (const key of Object.keys(config)) {
     if (!CONFIG_KEYS.includes(key)) problems.push(`"${key}" is not a known setting.`);
   }
-  const { appStoreUrl, badges, playStoreUrl, playBadges, showGooglePlay } = config;
+  const { appStoreUrl, badges, playStoreUrl, playBadges, showGooglePlay, copyrightYear } = config;
   if (appStoreUrl !== null && !isAppStoreUrl(appStoreUrl)) {
     problems.push('"appStoreUrl" must be null or an https://apps.apple.com/… link.');
   }
@@ -168,6 +170,9 @@ export function validateConfig(config) {
   // Optional: left out, the Google Play badge shows whenever its link is set.
   if (showGooglePlay !== undefined && typeof showGooglePlay !== 'boolean') {
     problems.push('"showGooglePlay" must be true or false.');
+  }
+  if (typeof copyrightYear !== 'string' || !YEAR.test(copyrightYear)) {
+    problems.push('"copyrightYear" must be a year in quotes, like "2026".');
   }
   return problems;
 }
@@ -436,8 +441,6 @@ const IMPRESSUM_ROUTE = 'impressum/';
 export const STUDIO = {
   name: 'Quiet Tap Studio',
   home: { en: 'https://quiettapstudio.com/', tr: 'https://quiettapstudio.com/tr/' },
-  // The year of the copyright line, as on the site before.
-  year: '2026',
 };
 
 /** The studio's other app, in the footer's list of apps. */
@@ -772,7 +775,7 @@ function renderPage(page, identity, { config, images, warn }) {
     websitePrivacyLabel: escapeHtml(ui.websitePrivacy),
     followLabel: escapeHtml(ui.follow),
     footerSocial: socialItems(uiLang),
-    year: STUDIO.year,
+    year: config.copyrightYear,
     owner: escapeHtml(identity.name),
     toTop: `<a class="to-top" href="#top" lang="${uiLang}" aria-label="${escapeHtml(ui.backToTop)}">${TO_TOP_ICON}</a>`,
   });

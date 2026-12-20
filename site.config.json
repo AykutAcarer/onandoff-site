@@ -9,5 +9,6 @@
     "en": "img/badges/google-play-en.png",
     "tr": "img/badges/google-play-tr.png"
   },
-  "showGooglePlay": false
+  "showGooglePlay": false,
+  "copyrightYear": "2026"
 }
