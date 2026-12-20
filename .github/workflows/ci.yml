@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# identity.json is never here. Three tests skip for it (they compare the real identity with the
+# studio's, or rebuild with it): see the "skipped" count. The docs check renders with a stand-in
+# identity and leaves out only the identity values (name, address, contact address); it prints them.
+# The studio repository is checked out next to this one, as on the owner's machine, so the tests
+# compare the adopted design files with the studio's main byte for byte.
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: onandoff-site
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: onandoff-site
+      - uses: actions/checkout@v5
+        with:
+          repository: AykutAcarer/aykutacarer.github.io
+          ref: main
+          path: aykutacarer.github.io
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: npm test (Chrome checks use the runner's /usr/bin/google-chrome)
+        run: npm test
+      - name: Committed docs/ equals a fresh build
+        run: node scripts/check-docs.mjs

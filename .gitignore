@@ -2,3 +2,4 @@ identity.json
 preview/
 node_modules/
 shots-final/
+.claude/settings.local.json
