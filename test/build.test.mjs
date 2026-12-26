@@ -656,7 +656,7 @@ const HOME = {
     more: 'On & Off hakkında',
     pills: [['Gizlilik', 'tr/privacy/'], ['Şartlar', 'tr/terms/'], ['Destek', 'tr/support/']],
     badgeAlt: "App Store'dan indirin",
-    playBadgeAlt: "Google Play'den alın",
+    playBadgeAlt: 'İndirin Google Play',
     playUrl: 'https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&hl=tr',
     storeName: 'On & Off: Vardiya Takvimi',
     playBadgeSize: ['163', '63'],
@@ -1579,6 +1579,18 @@ describe('the Google Play badge', () => {
       assert.equal(html.get(path).match(/class="(app-store|play)-badge"/g).length, 1, path);
     }
     assert.deepEqual(warnings, []);
+  });
+
+  it('reads the Turkish badge as printed on it ("İNDİRİN Google Play") on every page that shows it', () => {
+    const shown = [];
+    for (const [path, html] of site) {
+      if (!path.endsWith('.html')) continue;
+      for (const [img] of html.matchAll(/<img [^>]*google-play-tr\.png[^>]*>/g)) {
+        shown.push(path);
+        assert.equal(attributes(img).alt, 'İndirin Google Play', path);
+      }
+    }
+    assert.deepEqual(shown, ['tr/index.html']);
   });
 
   it('as committed: the App Store badge first, then the Google Play badge, in one row', () => {

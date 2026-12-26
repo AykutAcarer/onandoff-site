@@ -425,6 +425,7 @@ const META = {
   },
 };
 
+// The badge alt texts are the words printed on the badges (WCAG 1.1.1, 2.5.3).
 const STORE = {
   en: {
     availability: 'Coming soon to the App Store',
@@ -434,7 +435,7 @@ const STORE = {
   tr: {
     availability: "Yakında App Store'da",
     badgeAlt: "App Store'dan indirin",
-    playBadgeAlt: "Google Play'den alın",
+    playBadgeAlt: 'İndirin Google Play',
   },
 };
 

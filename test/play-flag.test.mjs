@@ -40,7 +40,7 @@ const RELEASE_1_1 = {
     ['<title>On &amp; Off</title>', '<title>On &amp; Off: Vardiya Takvimi</title>', 1],
     ['<meta property="og:title" content="On &amp; Off">', '<meta property="og:title" content="On &amp; Off: Vardiya Takvimi">', 1],
     ['details?id=com.aykutacarer.onandoff"', 'details?id=com.aykutacarer.onandoff&amp;hl=tr"', 1],
-    ['alt="Google Play&#39;den indirin"', 'alt="Google Play&#39;den alın"', 1],
+    ['alt="Google Play&#39;den indirin"', 'alt="İndirin Google Play"', 1],
   ],
 };
 // The pages whose own text may name and link Google Play: their main content is left out below.

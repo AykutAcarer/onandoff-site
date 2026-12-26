@@ -22,7 +22,7 @@ What the code does not show. README.md has the rest.
 
 ## Commands
 
-- `npm test`: node --test (442 tests). Chrome checks run where Chrome is found (`CHROME_PATH`).
+- `npm test`: node --test (443 tests). Chrome checks run where Chrome is found (`CHROME_PATH`).
 - `npm run build`: needs identity.json; writes `docs/`.
 - `npm run preview`: uses identity.example.json, writes `preview/`.
 - `node scripts/check-docs.mjs`: docs/ equals a fresh build, without identity.json (CI runs it).
