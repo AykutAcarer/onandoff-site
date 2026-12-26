@@ -67,7 +67,7 @@ npm test          # node --test (Chrome checks run where Chrome is installed; se
 - `"appStoreUrl": null` (before launch): the landing pages show "Coming soon to the App Store".
 - An `https://apps.apple.com/…` link: the landing pages show the App Store badge from `src/img/badges/` (path set in `badges`), linked to the app, 48 px high with clear space of a quarter of its height. If a badge file is missing, that page keeps the "Coming soon" line and the build prints a warning.
 - `"playStoreUrl": null`: no Google Play badge.
-- `"showGooglePlay": false` (committed until Android 1.1 ships) hides the Google Play badge while keeping `playStoreUrl`; to show it again, set `"showGooglePlay": true` (or remove the key) and run `npm run build`.
+- `"showGooglePlay"` (`true` since Android 1.1): `false` hides the Google Play badge while keeping `playStoreUrl`. The Turkish page links to the listing with `&hl=tr`.
 - An `https://play.google.com/store/apps/details?id=…` link (only `id` and `hl` allowed): the landing pages show Google's badge next to the App Store badge, linked to the app. The PNG files are Google's own badges from https://play.google.com/intl/en_us/badges/, unmodified; they include transparent clear space, so the build measures the visible pixels and sizes the image so that the visible badge is exactly as high as the 48 px App Store badge (Google: the same size as other store badges or larger), with the same padding as the studio's pages. If a badge file is missing or cannot be measured, that page leaves it out and the build prints a warning.
 - Any other value stops the build.
 

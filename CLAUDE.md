@@ -13,8 +13,8 @@ What the code does not show. README.md has the rest.
   and `src/fonts/` are copied byte for byte from the studio's `design/export/` (its `ADOPT.md`).
   Never edit them here; adopt a new studio version instead. The tests compare them with the studio's
   when `../aykutacarer.github.io` is next to this repository.
-- `"showGooglePlay": false` in `site.config.json` hides the Google Play badge until Android 1.1
-  ships. Only the owner turns it on.
+- `"showGooglePlay"` in `site.config.json` shows the Google Play badge (`true` since Android 1.1).
+  Only the owner changes it.
 - `test/baseline.json` and `test/content.snapshot.json` record main before qts-design. Never regenerate them.
 - Node 22+, no dependencies (a test pins the npm scripts to build, preview, test). Windows, no OS
   sandbox: the deny rules in `.claude/settings.json` are the only guard and match command text

@@ -1,6 +1,6 @@
-// "showGooglePlay" in site.config.json: false (as committed until Android 1.1 ships) hides every
-// Google Play badge and link outside the legal and support texts; true gives the site exactly as it
-// was on main before the flag (commit REFERENCE), byte for byte. That check builds with the repo's
+// "showGooglePlay" in site.config.json: false hides every Google Play badge and link outside the legal
+// and support texts; true (as committed since Android 1.1) gives the site as it was on main before the
+// flag (commit REFERENCE), byte for byte but for the texts of the 1.1 release (RELEASE_1_1). That check builds with the repo's
 // identity.json into a temporary folder (read and compared, never printed) and is skipped where
 // identity.json, git or the reference commit is missing.
 import assert from 'node:assert/strict';
@@ -23,12 +23,26 @@ const REFERENCE = '2a6c312620ace23410100a4b78814422d34871b9';
 
 const CONFIG = loadConfig().config;
 const PLAY_ON = { ...CONFIG, showGooglePlay: true };
+const PLAY_OFF = { ...CONFIG, showGooglePlay: false };
 const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf8'));
 // The snapshots were taken with the example identity.
-const hidden = renderSite(EXAMPLE);
+const hidden = renderSite(EXAMPLE, { config: PLAY_OFF });
 const shown = renderSite(EXAMPLE, { config: PLAY_ON });
 const htmlPaths = [...hidden.keys()].filter((path) => path.endsWith('.html')).sort();
 const HOMES = ['index.html', 'tr/index.html'];
+// The 1.1 release on the landing pages: [before, after, times]. Everything else is as in REFERENCE.
+const RELEASE_1_1 = {
+  'index.html': [
+    ['<title>On &amp; Off</title>', '<title>On &amp; Off: Shift Work Calendar</title>', 1],
+    ['<meta property="og:title" content="On &amp; Off">', '<meta property="og:title" content="On &amp; Off: Shift Work Calendar">', 1],
+  ],
+  'tr/index.html': [
+    ['<title>On &amp; Off</title>', '<title>On &amp; Off: Vardiya Takvimi</title>', 1],
+    ['<meta property="og:title" content="On &amp; Off">', '<meta property="og:title" content="On &amp; Off: Vardiya Takvimi">', 1],
+    ['details?id=com.aykutacarer.onandoff"', 'details?id=com.aykutacarer.onandoff&amp;hl=tr"', 1],
+    ['alt="Google Play&#39;den indirin"', 'alt="Google Play&#39;den alın"', 1],
+  ],
+};
 // The pages whose own text may name and link Google Play: their main content is left out below.
 const TEXT_PAGES = [...SNAPSHOT_PAGES];
 const PLAY_LINK = /<a class="play-badge" [^>]*><img [^>]+><\/a>/;
@@ -38,8 +52,8 @@ const outsideText = (path, page) => (TEXT_PAGES.includes(path) ? page.replace(ma
 const storeRow = (page) => page.match(/<div class="store-badges">([\s\S]*?)<\/div>/)?.[1];
 
 describe('showGooglePlay', () => {
-  it('is false as committed, and the Google Play link stays in the config', () => {
-    assert.equal(CONFIG.showGooglePlay, false);
+  it('is true as committed, with the Google Play link in the config', () => {
+    assert.equal(CONFIG.showGooglePlay, true);
     assert.equal(CONFIG.playStoreUrl, 'https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff');
   });
 
@@ -98,7 +112,7 @@ describe('showGooglePlay', () => {
     for (const path of SNAPSHOT_PAGES) assert.equal(pageText(text(hidden.get(path))), snapshot.pages[path], path);
   });
 
-  it('true: the build equals the output of main before the flag, byte for byte', (t) => {
+  it('true: the build equals the output of main before the flag, byte for byte but for the 1.1 texts', (t) => {
     const identityPath = join(ROOT, 'identity.json');
     if (!existsSync(identityPath)) return t.skip('identity.json not found');
     let paths;
@@ -135,6 +149,14 @@ describe('showGooglePlay', () => {
       const source = bytes.toString('utf8');
       assert.ok(source.includes('https://aykutacarer.github.io/') || path === '404.html', path);
       reference.set(path, Buffer.from(source.replaceAll('https://aykutacarer.github.io/', 'https://quiettapstudio.com/')));
+    }
+    for (const [path, changes] of Object.entries(RELEASE_1_1)) {
+      let source = reference.get(path).toString('utf8');
+      for (const [before, after, times] of changes) {
+        assert.equal(source.split(before).length - 1, times, `${path}: ${before}`);
+        source = source.replaceAll(before, after);
+      }
+      reference.set(path, Buffer.from(source));
     }
 
     const root = mkdtempSync(join(tmpdir(), 'onandoff-play-flag-'));

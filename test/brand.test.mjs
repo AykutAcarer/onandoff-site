@@ -22,8 +22,8 @@ const snapshot = JSON.parse(readFileSync(join(ROOT, 'test', 'content.snapshot.js
 
 // The snapshots were taken with the example identity, so the site is rendered with it here.
 const site = renderSite(EXAMPLE);
-// The same site with the Google Play badge switched back on ("showGooglePlay": true).
-const playSite = renderSite(EXAMPLE, { config: { ...loadConfig().config, showGooglePlay: true } });
+// The same site with the Google Play badge hidden ("showGooglePlay": false).
+const hiddenSite = renderSite(EXAMPLE, { config: { ...loadConfig().config, showGooglePlay: false } });
 const text = (bytes) => (typeof bytes === 'string' ? bytes : bytes.toString('utf8'));
 const html = (path) => text(site.get(path));
 const htmlPages = [...site.keys()].filter((path) => path.endsWith('.html')).sort();
@@ -216,10 +216,10 @@ describe('the landing pages', () => {
     });
 
     it(`${path}: the store badges are the official files, App Store first, both 48 px visible`, () => {
-      // As committed the App Store badge stands alone; the pair is checked with the flag on.
-      const committed = main.match(/<div class="store-badges">([\s\S]*?)<\/div>/)?.[1];
-      assert.match(committed, /^<a class="app-store-badge" [^>]+><img src="[^"]*img\/badges\/app-store-(en|tr)\.svg" width="\d+" height="48" style="height:48px" alt="[^"]+"><\/a>$/);
-      const row = mainOf(text(playSite.get(path))).match(/<div class="store-badges">([\s\S]*?)<\/div>/)?.[1];
+      // With the flag off the App Store badge stands alone; as committed there is the pair.
+      const alone = mainOf(text(hiddenSite.get(path))).match(/<div class="store-badges">([\s\S]*?)<\/div>/)?.[1];
+      assert.match(alone, /^<a class="app-store-badge" [^>]+><img src="[^"]*img\/badges\/app-store-(en|tr)\.svg" width="\d+" height="48" style="height:48px" alt="[^"]+"><\/a>$/);
+      const row = main.match(/<div class="store-badges">([\s\S]*?)<\/div>/)?.[1];
       assert.ok(row);
       assert.ok(row.indexOf('app-store-badge') < row.indexOf('play-badge'));
       assert.match(row, /<img src="[^"]*img\/badges\/app-store-(en|tr)\.svg" width="\d+" height="48" style="height:48px"/);
@@ -501,12 +501,8 @@ describe('in Chrome', () => {
       // Without Chrome: the static sizes of the markup (tested in build.test.mjs) stand in.
       return t.skip('Chrome not found (set CHROME_PATH to measure)');
     }
-    // Only rows with both badges: as committed ("showGooglePlay": false) the App Store badge stands
-    // alone, so the pair is measured on the site with the flag on.
-    const rows = [site, playSite].flatMap((files) =>
-      HOMES.map((path) => [path, text(files.get(path)).match(/<div class="store-badges">[\s\S]*?<\/div>/)[0]]),
-    ).filter(([, row]) => row.includes('app-store-badge') && row.includes('play-badge'));
-    assert.equal(rows.length >= HOMES.length, true);
+    const rows = HOMES.map((path) => [path, html(path).match(/<div class="store-badges">[\s\S]*?<\/div>/)[0]]);
+    for (const [path, row] of rows) assert.ok(row.includes('app-store-badge') && row.includes('play-badge'), path);
     for (const [path, markup] of rows) {
       const row = markup.replaceAll('src="./', 'src="').replaceAll('src="../', 'src="');
       const [apple, play] = measureBadgeRow(row, site, 2);

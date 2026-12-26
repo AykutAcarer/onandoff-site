@@ -382,7 +382,9 @@ describe('every page', () => {
       assert.ok(html.includes(`<html lang="${langOf(path)}">`));
       assert.ok(html.includes('<meta charset="utf-8">'));
       assert.ok(html.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
-      assert.match(html, /<title>[^<]*On &amp; Off<\/title>/);
+      const title = { 'index.html': 'On &amp; Off: Shift Work Calendar', 'tr/index.html': 'On &amp; Off: Vardiya Takvimi' }[path];
+      assert.match(html, title ? new RegExp(`<title>${title}</title>`) : /<title>[^<]*On &amp; Off<\/title>/);
+      assert.doesNotMatch(html, /Rotation Calendar|Nöbet Günüm/i);
       assert.match(html, /<meta name="description" content="[^"]+">/);
     });
 
@@ -623,6 +625,8 @@ const HOME = {
     pills: [['Privacy', 'privacy/'], ['Terms', 'terms/'], ['Support', 'support/']],
     badgeAlt: 'Download on the App Store',
     playBadgeAlt: 'Get it on Google Play',
+    playUrl: 'https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff',
+    storeName: 'On & Off: Shift Work Calendar',
     playBadgeSize: ['186', '72'],
     playCssHeight: '71.43',
     locale: 'en_US',
@@ -652,7 +656,9 @@ const HOME = {
     more: 'On & Off hakkında',
     pills: [['Gizlilik', 'tr/privacy/'], ['Şartlar', 'tr/terms/'], ['Destek', 'tr/support/']],
     badgeAlt: "App Store'dan indirin",
-    playBadgeAlt: "Google Play'den indirin",
+    playBadgeAlt: "Google Play'den alın",
+    playUrl: 'https://play.google.com/store/apps/details?id=com.aykutacarer.onandoff&hl=tr',
+    storeName: 'On & Off: Vardiya Takvimi',
     playBadgeSize: ['163', '63'],
     playCssHeight: '62.5',
     locale: 'tr_TR',
@@ -673,9 +679,10 @@ const prelaunch = { ...CONFIG, appStoreUrl: null, playStoreUrl: null };
 const launched = { ...CONFIG, appStoreUrl: APP_STORE_URL, playStoreUrl: null };
 // The site before launch: the committed config without the link.
 const prelaunchSite = renderSite(VALID, { config: prelaunch });
-// The committed config with the Google Play badge switched back on ("showGooglePlay": true).
-const PLAY_ON = { ...CONFIG, showGooglePlay: true };
-const playSite = renderSite(VALID, { config: PLAY_ON });
+// As committed, "showGooglePlay" is true; the same config with the Google Play badge hidden.
+const PLAY_ON = CONFIG;
+const playSite = site;
+const hiddenSite = renderSite(VALID, { config: { ...CONFIG, showGooglePlay: false } });
 // The source images with the given badges only, as test files.
 const withBadges = (...langs) => {
   const all = readImages();
@@ -708,9 +715,11 @@ describe('the home pages', () => {
       assert.ok(!before.includes('img/badges/'));
     });
 
-    it(`${lang}: as committed (showGooglePlay false), the hero has the name, h1, intro and the App Store badge alone`, () => {
-      const hero = heroOf(main);
-      assert.deepEqual(elements(main, 'h1'), [text.h1]);
+    it(`${lang}: with showGooglePlay false, the hero has the name, h1, intro and the App Store badge alone`, () => {
+      const hiddenPage = hiddenSite.get(text.path);
+      const hiddenMain = mainOf(hiddenPage);
+      const hero = heroOf(hiddenMain);
+      assert.deepEqual(elements(hiddenMain, 'h1'), [text.h1]);
       assert.deepEqual(elements(hero, 'p'), [text.name, text.lead]);
       assert.ok(!hero.includes('class="availability"'));
       const link = hero.match(
@@ -721,12 +730,12 @@ describe('the home pages', () => {
       const badge = attributes(link[2]);
       assert.equal(badge.alt, text.badgeAlt);
       assert.equal(resolveImg(text.path, badge.src), `img/badges/app-store-${lang}.svg`);
-      assert.ok(!html.includes('play.google.com'));
-      assert.ok(!html.includes('google-play-'));
-      assert.ok(!html.includes('play-badge'));
+      assert.ok(!hiddenPage.includes('play.google.com'));
+      assert.ok(!hiddenPage.includes('google-play-'));
+      assert.ok(!hiddenPage.includes('play-badge'));
     });
 
-    it(`${lang}: with showGooglePlay true, the hero has the name, h1, intro and both linked official badges`, () => {
+    it(`${lang}: as committed (showGooglePlay true), the hero has the name, h1, intro and both linked official badges`, () => {
       const playMain = mainOf(playSite.get(text.path));
       const hero = heroOf(playMain);
       assert.deepEqual(elements(playMain, 'h1'), [text.h1]);
@@ -748,7 +757,7 @@ describe('the home pages', () => {
       const svg = readFileSync(join(ROOT, 'src', target), 'utf8');
       assert.equal(badge.width, String(badgeWidth(svg)));
 
-      assert.equal(decode(link[3]), LIVE_PLAY_URL);
+      assert.equal(decode(link[3]), text.playUrl);
       const play = attributes(link[4]);
       assert.equal(play.alt, text.playBadgeAlt);
       assert.deepEqual([play.width, play.height], text.playBadgeSize);
@@ -824,7 +833,7 @@ describe('the home pages', () => {
       );
       assert.deepEqual(meta, {
         'og:type': 'website',
-        'og:title': 'On & Off',
+        'og:title': text.storeName,
         'og:description': text.lead,
         'og:image': `https://quiettapstudio.com/onandoff-site/img/og/onandoff-${lang}.png`,
         'og:image:width': '1200',
@@ -957,13 +966,13 @@ describe('the App Store badge', () => {
 });
 
 describe('site.config.json', () => {
-  it('as committed: the live App Store and Google Play links, the badge paths, and the Google Play badge hidden', () => {
+  it('as committed: the live App Store and Google Play links, the badge paths, and the Google Play badge shown', () => {
     assert.deepEqual(CONFIG, {
       appStoreUrl: LIVE_URL,
       badges: { en: 'img/badges/app-store-en.svg', tr: 'img/badges/app-store-tr.svg' },
       playStoreUrl: LIVE_PLAY_URL,
       playBadges: { en: 'img/badges/google-play-en.png', tr: 'img/badges/google-play-tr.png' },
-      showGooglePlay: false,
+      showGooglePlay: true,
       copyrightYear: '2026',
     });
     assert.deepEqual(loadConfig(join(ROOT, 'site.config.json')), { config: CONFIG });
@@ -978,8 +987,8 @@ describe('site.config.json', () => {
 
   it('"showGooglePlay": true, false or left out', () => {
     const { showGooglePlay, ...without } = CONFIG;
-    assert.equal(showGooglePlay, false);
-    for (const config of [PLAY_ON, CONFIG, without]) assert.deepEqual(validateConfig(config), []);
+    assert.equal(showGooglePlay, true);
+    for (const config of [CONFIG, { ...CONFIG, showGooglePlay: false }, without]) assert.deepEqual(validateConfig(config), []);
   });
 
   for (const value of ['false', 'true', 0, 1, null, {}]) {
@@ -1279,21 +1288,21 @@ describe('external addresses', () => {
     assert.ok(check(prelaunchSite, false) > 0);
   });
 
-  it('as committed, the live App Store link on the home pages only, and no Google Play link', () => {
-    assert.ok(check(site, true) > 0);
+  it('with showGooglePlay false, the live App Store link on the home pages only, and no Google Play link', () => {
+    assert.ok(check(hiddenSite, true) > 0);
     for (const path of ['index.html', 'tr/index.html']) {
-      assert.ok(site.get(path).includes(`href="${LIVE_URL}"`), path);
+      assert.ok(hiddenSite.get(path).includes(`href="${LIVE_URL}"`), path);
     }
-    for (const [path, html] of site) {
+    for (const [path, html] of hiddenSite) {
       if (path.endsWith('.html')) assert.ok(!html.includes('play.google.com'), path);
     }
   });
 
-  it('with showGooglePlay true, the live App Store and Google Play links on the home pages only', () => {
+  it('as committed, the live App Store and Google Play links on the home pages only', () => {
     assert.ok(check(playSite, true) > 0);
-    for (const path of ['index.html', 'tr/index.html']) {
+    for (const { path, playUrl } of Object.values(HOME)) {
       assert.ok(playSite.get(path).includes(`href="${LIVE_URL}"`), path);
-      assert.ok(playSite.get(path).includes(`href="${LIVE_PLAY_URL}"`), path);
+      assert.ok(playSite.get(path).includes(`href="${escapeHtml(playUrl)}"`), path);
     }
   });
 
@@ -1572,11 +1581,11 @@ describe('the Google Play badge', () => {
     assert.deepEqual(warnings, []);
   });
 
-  it('with showGooglePlay true: the App Store badge first, then the Google Play badge, in one row', () => {
-    for (const path of ['index.html', 'tr/index.html']) {
+  it('as committed: the App Store badge first, then the Google Play badge, in one row', () => {
+    for (const { path, playUrl } of Object.values(HOME)) {
       const store = playSite.get(path).match(/<div class="store-badges">([\s\S]*?)<\/div>/)[1];
       const hrefs = [...store.matchAll(/href="([^"]+)"/g)].map(([, href]) => decode(href));
-      assert.deepEqual(hrefs, [LIVE_URL, LIVE_PLAY_URL], path);
+      assert.deepEqual(hrefs, [LIVE_URL, playUrl], path);
     }
   });
 
@@ -1587,7 +1596,7 @@ describe('the Google Play badge', () => {
       const hero = mainOf(html.get(text.path)).split('</section>')[0];
       const area = hero.match(/<div class="store-area"><div class="store-badges">(<a class="play-badge" [^>]*>)<img [^>]+><\/a><\/div>(<p [^>]*>[^<]*<\/p>)<\/div>/);
       assert.ok(area, lang);
-      assert.ok(area[1].includes(`href="${escapeHtml(LIVE_PLAY_URL)}"`), lang);
+      assert.ok(area[1].includes(`href="${escapeHtml(text.playUrl)}"`), lang);
       assert.equal(area[2], `<p class="availability">${escapeHtml(text.availability)}</p>`);
       assert.equal(hero.match(/class="(app-store|play)-badge"/g).length, 1, lang);
     }

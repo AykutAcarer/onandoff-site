@@ -382,10 +382,16 @@ export const LEAD = {
   tr: 'On & Off bir vardiya ve nöbet takvimi. Döngünü bir kez gir; her vardiyayı, saatlerini ve izin günlerini yıllarca önceden gör.',
 };
 
+/** The app's name on the App Store and Google Play: the title of each home page. Elsewhere the brand is "On & Off". */
+export const STORE_NAME = {
+  en: 'On & Off: Shift Work Calendar',
+  tr: 'On & Off: Vardiya Takvimi',
+};
+
 const META = {
   home: {
-    en: { title: 'On & Off', description: LEAD.en },
-    tr: { title: 'On & Off', description: LEAD.tr },
+    en: { title: STORE_NAME.en, description: LEAD.en },
+    tr: { title: STORE_NAME.tr, description: LEAD.tr },
   },
   privacy: {
     en: {
@@ -428,7 +434,7 @@ const STORE = {
   tr: {
     availability: "Yakında App Store'da",
     badgeAlt: "App Store'dan indirin",
-    playBadgeAlt: "Google Play'den indirin",
+    playBadgeAlt: "Google Play'den alın",
   },
 };
 
@@ -654,6 +660,14 @@ function appStoreBadge(lang, root, config, images, warn) {
   );
 }
 
+/** The Play listing for a page language: the configured link in English, with hl=tr in Turkish. */
+export function playListingUrl(url, lang) {
+  if (lang === 'en') return url;
+  const listing = new URL(url);
+  listing.searchParams.set('hl', lang);
+  return listing.href;
+}
+
 /**
  * The Google Play badge, linked, or null while the link or a usable badge file is missing, or while
  * "showGooglePlay" is false (the only place the build reads it).
@@ -674,7 +688,7 @@ function playStoreBadge(lang, root, config, images, warn) {
   const { width, height, cssHeight, padTop, padRight, padBottom, padLeft, insetX } = layout;
   const style = `padding:${padTop}px ${padRight}px ${padBottom}px ${padLeft}px;margin-left:-${round2(padLeft + insetX)}px`;
   return (
-    `<a class="play-badge" style="${style}" href="${escapeHtml(config.playStoreUrl)}">` +
+    `<a class="play-badge" style="${style}" href="${escapeHtml(playListingUrl(config.playStoreUrl, lang))}">` +
     `<img src="${root}${path}" width="${width}" height="${height}" style="height:${cssHeight}px" alt="${escapeHtml(STORE[lang].playBadgeAlt)}"></a>`
   );
 }
