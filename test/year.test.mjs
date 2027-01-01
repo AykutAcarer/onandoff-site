@@ -38,7 +38,7 @@ describe('copyright year', () => {
   });
 
   it('puts copyrightYear of site.config.json in every footer', () => {
-    assert.equal(config.copyrightYear, '2026');
+    assert.equal(config.copyrightYear, '2027');
     const site = renderAt('2031-06-15T12:00:00Z', { ...config, copyrightYear: '2042' });
     for (const [path, page] of html(site)) {
       assert.match(page, /<p class="copyright">© 2042 /, path);

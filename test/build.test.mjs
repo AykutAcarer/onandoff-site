@@ -272,7 +272,7 @@ describe('main', () => {
       );
       main([], { root, ...silent().options });
       const home = readFileSync(join(root, 'docs', 'index.html'), 'utf8');
-      assert.ok(home.includes('© 2026 Testa Beispiel · Quiet Tap Studio</p>'));
+      assert.ok(home.includes(`© ${CONFIG.copyrightYear} Testa Beispiel · Quiet Tap Studio</p>`));
     });
   });
 });
@@ -286,7 +286,7 @@ describe('rendering', () => {
     const html = renderSite({ ...VALID, name: 'A <b>B</b> & C', street: 'Weg & Co "1"' });
     for (const path of PAGES) {
       const text = html.get(path);
-      assert.ok(text.includes('© 2026 A &lt;b&gt;B&lt;/b&gt; &amp; C'), path);
+      assert.ok(text.includes(`© ${CONFIG.copyrightYear} A &lt;b&gt;B&lt;/b&gt; &amp; C`), path);
       assert.ok(!text.includes('<b>B</b>'), path);
     }
     assert.ok(html.get('impressum/index.html').includes('Weg &amp; Co &quot;1&quot;'));
@@ -393,7 +393,7 @@ describe('every page', () => {
       for (const label of langOf(path) === 'tr' ? TR_LINKS : EN_LINKS) {
         assert.ok(footer.includes(`>${label}</a>`), label);
       }
-      assert.ok(footer.includes(`© 2026 ${VALID.name} · Quiet Tap Studio`));
+      assert.ok(footer.includes(`© ${CONFIG.copyrightYear} ${VALID.name} · Quiet Tap Studio`));
     });
 
     it(`${path}: has the studio's home link and the language menu`, () => {
@@ -973,7 +973,7 @@ describe('site.config.json', () => {
       playStoreUrl: LIVE_PLAY_URL,
       playBadges: { en: 'img/badges/google-play-en.png', tr: 'img/badges/google-play-tr.png' },
       showGooglePlay: true,
-      copyrightYear: '2026',
+      copyrightYear: CONFIG.copyrightYear, // the year itself: year.test.mjs
     });
     assert.deepEqual(loadConfig(join(ROOT, 'site.config.json')), { config: CONFIG });
   });

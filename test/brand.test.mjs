@@ -243,7 +243,7 @@ describe('the footer and Back to top', () => {
       assert.ok(footer.includes(`<p class="footer-tagline">${lang === 'tr' ? 'Küçük, sakin uygulamalar.' : 'Small, calm apps.'}</p>`));
       const runBy = lang === 'tr' ? `Quiet Tap Studio, ${EXAMPLE.name} tarafından yürütülür.` : `Quiet Tap Studio is run by ${EXAMPLE.name}.`;
       assert.ok(footer.includes(`<p class="run-by">${runBy}</p>`));
-      assert.ok(footer.includes(`<p class="copyright">© 2026 ${EXAMPLE.name} · Quiet Tap Studio</p>`));
+      assert.ok(footer.includes(`<p class="copyright">© ${loadConfig().config.copyrightYear} ${EXAMPLE.name} · Quiet Tap Studio</p>`));
       const apps = footer.match(/<nav class="footer-col footer-apps"[\s\S]*?<\/nav>/)[0];
       const appLinks = [...apps.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(([, href, label]) => [href, decode(label)]);
       assert.equal(appLinks[0][1], 'On & Off');

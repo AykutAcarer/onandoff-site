@@ -7,6 +7,8 @@ What the code does not show. README.md has the rest.
 - GitHub Pages serves `main` `/docs` at https://quiettapstudio.com/onandoff-site/ (the domain is set
   in the studio repository `../aykutacarer.github.io`). The old
   https://aykutacarer.github.io/onandoff-site/ addresses 301 there; the app links to them.
+- One session maintains both site repositories. It is opened in `../aykutacarer.github.io`, whose
+  Stop hook also runs the tests here. `cd` here for git (no `git -C`).
 - `docs/` is build output: change `src/` or `site.config.json`, run `npm run build`, and commit
   `docs/` with the source.
 - `qts.css`, the partials, social glyphs, studio mark and Figtree in `src/design/`, `src/img/brand/`

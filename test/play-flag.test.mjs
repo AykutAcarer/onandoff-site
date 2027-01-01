@@ -163,7 +163,8 @@ describe('showGooglePlay', () => {
     try {
       writeFileSync(join(root, 'identity.json'), readFileSync(identityPath));
       const configPath = join(root, 'site.config.json');
-      writeFileSync(configPath, JSON.stringify(PLAY_ON));
+      // The reference was built with the 2026 copyright line.
+      writeFileSync(configPath, JSON.stringify({ ...PLAY_ON, copyrightYear: '2026' }));
       assert.equal(main([], { root, configPath, log: () => {}, error: () => {} }), 0);
       const out = join(root, 'docs');
       const built = readdirSync(out, { recursive: true, encoding: 'utf8' })
