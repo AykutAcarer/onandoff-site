@@ -57,6 +57,17 @@ describe('custom domain', () => {
     }
   });
 
+  it('gives every page but the 404 page its own address as canonical and og:url, once each', () => {
+    const canonicals = (source) => [...source.matchAll(/<link rel="canonical" href="([^"]*)">/g)].map(([, url]) => url);
+    const ogUrls = (source) => [...source.matchAll(/<meta property="og:url" content="([^"]*)">/g)].map(([, url]) => url);
+    for (const [path, source] of pages) {
+      const expected = path === '404.html' ? [] : [`${SITE}${path.replace(/index\.html$/, '')}`];
+      assert.deepEqual(canonicals(source), expected, path);
+      assert.deepEqual(ogUrls(source), expected, path);
+    }
+    assert.equal(pages.length, 10);
+  });
+
   it('never names the old domain anywhere, legal texts included', () => {
     for (const [path, source] of pages) assert.ok(!source.includes('aykutacarer.github.io'), path);
   });

@@ -150,6 +150,18 @@ describe('showGooglePlay', () => {
       assert.ok(source.includes('https://aykutacarer.github.io/') || path === '404.html', path);
       reference.set(path, Buffer.from(source.replaceAll('https://aykutacarer.github.io/', 'https://quiettapstudio.com/')));
     }
+    // Every page but the 404 page has gained its address: og:url before og:image, and the canonical
+    // link after twitter:image.
+    for (const [path, bytes] of reference) {
+      if (!path.endsWith('.html') || path === '404.html') continue;
+      const url = `https://quiettapstudio.com/onandoff-site/${path.replace(/index\.html$/, '')}`;
+      const source = bytes.toString('utf8');
+      const added = source
+        .replace('<meta property="og:image" ', `<meta property="og:url" content="${url}">\n$&`)
+        .replace(/<meta name="twitter:image" [^>]*>\n/, `$&<link rel="canonical" href="${url}">\n`);
+      assert.equal(added.split(url + '">').length - 1, 2, path);
+      reference.set(path, Buffer.from(added));
+    }
     for (const [path, changes] of Object.entries(RELEASE_1_1)) {
       let source = reference.get(path).toString('utf8');
       for (const [before, after, times] of changes) {

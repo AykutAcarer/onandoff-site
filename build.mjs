@@ -726,15 +726,17 @@ export const SHARE_IMAGE = {
 };
 
 /**
- * Open Graph and Twitter tags of every page but the 404 page: the page's title and description, and
+ * Open Graph and Twitter tags of every page but the 404 page: the page's title, description and
+ * address (`url`, the same as its canonical link), and
  * the share image of its language by absolute URL (the Impressum, in German and English, uses English).
  */
-function socialMeta(lang, meta) {
+function socialMeta(lang, meta, url) {
   const image = `${SITE_URL}${SHARE_IMAGE.path(lang)}`;
   return [
     ['property', 'og:type', 'website'],
     ['property', 'og:title', meta.title],
     ['property', 'og:description', meta.description],
+    ['property', 'og:url', url],
     ['property', 'og:image', image],
     ['property', 'og:image:width', String(SHARE_IMAGE.width)],
     ['property', 'og:image:height', String(SHARE_IMAGE.height)],
@@ -753,6 +755,9 @@ function renderPage(page, identity, { config, images, warn }) {
   const root = page.root ?? rootFor(page.route);
   const ui = UI[uiLang];
   const content = readSrc(`pages/${template}`);
+  const isPage = page.output !== '404.html';
+  const url = `${SITE_URL}${page.route}`;
+  const canonical = isPage ? `<link rel="canonical" href="${url}">\n` : '';
   const alternateLinks = (alternates ?? [])
     .map(([hreflang, target]) => `<link rel="alternate" hreflang="${hreflang}" href="${root}${target}">\n`)
     .join('');
@@ -766,8 +771,9 @@ function renderPage(page, identity, { config, images, warn }) {
     uiLang,
     title: escapeHtml(meta.title),
     description: escapeHtml(meta.description),
+    canonical,
     alternates: alternateLinks,
-    social: page.output === '404.html' ? '' : socialMeta(uiLang, meta),
+    social: isPage ? socialMeta(uiLang, meta, url) : '',
     appStore: kind === 'home' ? storeBlock(lang, root, config, images, warn) : '',
     skipLabel: ui.skip,
     home: STUDIO.home[uiLang],

@@ -413,7 +413,8 @@ describe('every page', () => {
         assert.equal(tag, 'img', src);
         assert.ok(!/^(\w+:|\/)/.test(src), src);
       }
-      for (const [, href] of html.matchAll(/<link [^>]*href="([^"]+)"/g)) {
+      // The canonical link loads nothing.
+      for (const [, href] of html.matchAll(/<link (?!rel="canonical")[^>]*href="([^"]+)"/g)) {
         assert.ok(!/^(https?:)?\/\//.test(href), href);
         assert.ok(!href.startsWith('/'), href);
       }
@@ -835,6 +836,7 @@ describe('the home pages', () => {
         'og:type': 'website',
         'og:title': text.storeName,
         'og:description': text.lead,
+        'og:url': `https://quiettapstudio.com/onandoff-site/${lang === 'tr' ? 'tr/' : ''}`,
         'og:image': `https://quiettapstudio.com/onandoff-site/img/og/onandoff-${lang}.png`,
         'og:image:width': '1200',
         'og:image:height': '630',
@@ -1259,7 +1261,12 @@ describe('external addresses', () => {
       const isHome = path === 'index.html' || path === 'tr/index.html';
       for (const url of externalUrls(html)) {
         count += 1;
-        // The site's own share image, by absolute URL, on every page.
+        // The page's own address and the site's own share image, by absolute URL, on every page.
+        if (url === `${SITE_URL}${path.replace(/index\.html$/, '')}`) {
+          assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${path}: ${url}`);
+          assert.ok(html.includes(`<meta property="og:url" content="${url}">`), `${path}: ${url}`);
+          continue;
+        }
         if (url.startsWith(SITE_URL)) {
           assert.ok(html.includes(`<meta property="og:image" content="${url}">`), `${path}: ${url}`);
           assert.ok(html.includes(`<meta name="twitter:image" content="${url}">`), `${path}: ${url}`);

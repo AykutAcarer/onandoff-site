@@ -36,7 +36,7 @@ The site uses **qts-design 1.6.1**, the design system of Quiet Tap Studio, adopt
 
 ## Share images
 
-Every page but the 404 page has Open Graph and Twitter tags, with a landscape share image in its language (the Impressum uses English): `src/img/og/onandoff-en.png` and `src/img/og/onandoff-tr.png`, 1200 × 630, served at `https://quiettapstudio.com/onandoff-site/img/og/onandoff-{en,tr}.png`.
+Every page but the 404 page has a canonical link and `og:url` with its own address on `https://quiettapstudio.com/onandoff-site/` (from `SITE_URL` in `build.mjs`), and Open Graph and Twitter tags, with a landscape share image in its language (the Impressum uses English): `src/img/og/onandoff-en.png` and `src/img/og/onandoff-tr.png`, 1200 × 630, served at `https://quiettapstudio.com/onandoff-site/img/og/onandoff-{en,tr}.png`.
 
 The design source is `design/og/og.html` (not published: the build only reads `src/`). It picks the language from the URL hash (`#en`, `#tr`) and loads qts.css, Figtree, the app icon, the month screenshot and the studio mark by relative path. To render both images again after a change to it or to the screenshots:
 

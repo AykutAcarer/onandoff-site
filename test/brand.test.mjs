@@ -440,7 +440,7 @@ describe('no external requests', () => {
       const page = html(path);
       assert.ok(!/<script|<iframe|<object|<embed|<video|<audio|<form|@import/i.test(page));
       for (const [, src] of page.matchAll(/\ssrc="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(src), src);
-      for (const [, href] of page.matchAll(/<link [^>]*href="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(href), href);
+      for (const [, href] of page.matchAll(/<link (?!rel="canonical")[^>]*href="([^"]+)"/g)) assert.ok(!/^(https?:)?\/\//.test(href), href);
       assert.ok(!/\sstyle="[^"]*url\(/.test(page));
     });
   }
